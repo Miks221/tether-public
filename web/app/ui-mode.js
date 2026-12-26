@@ -61,10 +61,6 @@
     const destination = new URL(location.href);
     destination.searchParams.set("ui", mode === "tone" ? "classic" : "tone");
     toggle.href = destination.href;
-    // Pointerdown and focus refresh the URL. Keep the hit target intact until click.
-    const label = mode === "tone" ? "经典" : "Tone";
-    const text = toggle.querySelector("span");
-    if (text.textContent !== label) text.textContent = label;
     toggle.setAttribute("aria-label", mode === "tone" ? "切换到经典界面" : "切换到 Tone 新界面");
     toggle.title = mode === "tone" ? "切换到经典界面，保留当前页面" : "切换到 Tone 新界面，保留当前页面";
   };

@@ -10,6 +10,82 @@ import (
 	"testing"
 )
 
+func TestPWACompactHeaderControls(tester *testing.T) {
+	relay, nodes := startRelayRig(tester, "desk-a", "desk-b")
+	page := openRelayPage(tester)
+	address := "http://" + relay.addr + "/"
+	for index, node := range nodes {
+		pairByLink(tester, page, address, node, index == 0)
+	}
+	for _, theme := range []string{"classic", "tone"} {
+		page.navigate(address + "?ui=" + theme + "#/")
+		page.until("paired header", `!document.getElementById('node-switch').hidden&&`+still, uiWait)
+		for _, palette := range []string{"light", "dark"} {
+			page.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-color-scheme", "value": palette}}})
+			for _, width := range []int{1280, 665, 390, 320} {
+				page.desktop = width >= 665
+				page.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": !page.desktop})
+				page.viewport(width, 824)
+				page.eval(toneLayoutReady)
+				page.until(fmt.Sprintf("%s %s %d header geometry", theme, palette, width), `(() => {
+                  const node=document.getElementById('node-switch'),toggle=document.getElementById('ui-switch');
+                  const device=node.getBoundingClientRect(),icon=toggle.getBoundingClientRect();
+                  return device.height===32&&icon.height===32&&icon.width===32&&device.top===icon.top&&device.right+12<=icon.left&&
+                    getComputedStyle(node).borderRadius===getComputedStyle(toggle).borderRadius&&toggle.textContent.trim()===''&&
+                    toggle.querySelectorAll('svg[aria-hidden=true]').length===1&&toggle.getAttribute('aria-label')?.startsWith('切换到')&&
+                    toggle.title.includes(toggle.getAttribute('aria-label'))&&document.documentElement.scrollWidth===innerWidth;
+                })()`, uiWait)
+				if width <= 390 {
+					misses := page.eval(`['node-switch','ui-switch'].flatMap(id=>{
+                      const element=document.getElementById(id),bounds=element.getBoundingClientRect();
+                      return [[0,-21.5],[0,21.5],[-21.5,0],[21.5,0]].flatMap(([dx,dy])=>{
+                        const target=document.elementFromPoint(bounds.left+bounds.width/2+dx,bounds.top+bounds.height/2+dy);
+                        return element.contains(target)?[]:[{id,dx,dy,target:target?.id||target?.className||target?.tagName,bounds:bounds.toJSON()}];
+                      });
+                    })`)
+					if string(misses) != "[]" {
+						tester.Fatalf("%s %s %d header touch targets: %s", theme, palette, width, misses)
+					}
+				} else {
+					var background string
+					for _, id := range []string{"node-switch", "ui-switch"} {
+						var point struct{ X, Y float64 }
+						if err := json.Unmarshal(page.eval(`(() => {const bounds=document.getElementById(`+jsonString(id)+`).getBoundingClientRect();return {X:bounds.left+bounds.width/2,Y:bounds.top+bounds.height/2};})()`), &point); err != nil {
+							tester.Fatal(err)
+						}
+						page.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": point.X, "y": point.Y})
+						page.until("hover fills control "+id, `(() => {const element=document.getElementById(`+jsonString(id)+`);return element.matches(':hover')&&!element.getAnimations().length&&getComputedStyle(element).backgroundColor!=='rgba(0, 0, 0, 0)';})()`, uiWait)
+						color := string(page.eval(`getComputedStyle(document.getElementById(` + jsonString(id) + `)).backgroundColor`))
+						if background != "" && color != background {
+							tester.Fatalf("header hover colors differ: %s vs %s", background, color)
+						}
+						background = color
+					}
+				}
+				if width == 665 || width == 390 {
+					page.screenshot(filepath.Join(screenshotDir(tester), fmt.Sprintf("header-%s-%s-%d.png", theme, palette, width)), width, 824)
+				}
+			}
+		}
+		page.click("open computer menu", "#node-switch", "")
+		page.until("computer menu expands", `document.getElementById('node-switch').getAttribute('aria-expanded')==='true'&&!document.getElementById('node-menu').hidden`, uiWait)
+		page.click("close computer menu", "#node-switch", "")
+		pressKey(page, "Tab", "Tab", 9)
+		page.eval(`document.getElementById('ui-switch').focus();true`)
+		page.until("icon keeps keyboard focus", `document.activeElement.id==='ui-switch'&&document.activeElement.matches(':focus-visible')&&parseFloat(getComputedStyle(document.activeElement).outlineWidth)>0`, uiWait)
+		page.eval(`window.__headerSwitchSentinel=true;true`)
+		pressKey(page, "Enter", "Enter", 13)
+		destination := "tone"
+		label := "切换到经典界面"
+		if theme == "tone" {
+			destination = "classic"
+			label = "切换到 Tone 新界面"
+		}
+		page.until("icon switches in place", `window.__headerSwitchSentinel===true&&document.documentElement.dataset.ui===`+jsonString(destination)+`&&document.getElementById('ui-switch').getAttribute('aria-label')===`+jsonString(label)+`&&location.hash==='#/'&&`+still, uiWait)
+		page.clean("header controls " + theme)
+	}
+}
+
 func TestPWACompactControls(tester *testing.T) {
 	page := pairedHostsPage(tester)
 	if _, err := page.n.policySet(context.Background(), Caller{}, json.RawMessage(`{"origin_fallback":"45m"}`)); err != nil {

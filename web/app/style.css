@@ -198,7 +198,7 @@ main:is(#view,.view):has(.page-empty:not([hidden])) { position:relative; }
   :root:not([data-motion=full]) .conn-strip[data-state=connecting] .conn-strip-run { opacity:0; }
 }
 
-.node-switch { grid-column:3; grid-row:1; justify-self:end; display:inline-flex; align-items:center; gap:var(--space-1); min-width:0; max-width:100%; min-height:var(--tap); padding:var(--space-1) var(--space-2); border:0; border-radius:var(--radius-sm); background:transparent; color:var(--color-ink-2); font-size:var(--text-xs); cursor:pointer; }
+.node-switch { grid-column:3; grid-row:1; justify-self:end; display:inline-flex; align-items:center; gap:var(--space-1); min-width:0; max-width:100%; color:var(--color-ink-2); font-size:var(--text-xs); cursor:pointer; }
 .node-switch .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 main:is(#view,.view) { flex:1; min-height:0; width:100%; margin:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:var(--space-4) max(var(--gutter),var(--safe-right),calc((100% - var(--content-max))/2 + var(--gutter))) calc(var(--nav-space) + var(--space-5)) max(var(--gutter),var(--safe-left),calc((100% - var(--content-max))/2 + var(--gutter))); }
 main:is(#view,.view):focus { outline:none; }
@@ -1668,9 +1668,8 @@ input[type="checkbox"]:disabled,input[type="radio"]:disabled { opacity:.4; }
 @layer tether-legacy {
   .bar { grid-template-columns:auto minmax(0,1fr) auto; }
   .bar:has(> .node-switch:not([hidden])) { grid-template-columns:auto minmax(0,auto) minmax(0,1fr) auto; }
-  .ui-switch { grid-column:-2 / -1; grid-row:1; justify-self:end; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:36px; padding:0 8px; border:0; border-radius:var(--radius-sm); color:var(--color-ink-2); font-size:var(--text-xs); text-decoration:none; white-space:nowrap; transition:background-color var(--motion-fast) var(--ease-out),color var(--motion-fast) var(--ease-out); }
+  .ui-switch { grid-column:-2 / -1; grid-row:1; justify-self:end; display:inline-flex; align-items:center; justify-content:center; color:var(--color-ink-2); text-decoration:none; }
   .ui-switch .ui-icon { width:15px; height:15px; }
-  .ui-switch:hover { background:var(--color-hover); }
   @media (max-width:480px) {
     .bar { gap:8px; }
     .bar:has(> .node-switch:not([hidden])) { grid-template-columns:auto minmax(0,1fr) auto; }

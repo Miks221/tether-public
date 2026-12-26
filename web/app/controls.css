@@ -18,6 +18,27 @@
     --control-active:var(--tone-bg-surface);
     --control-shadow:var(--tone-shadow-xs);
   }
+  .bar { column-gap:12px; }
+  .bar > :is(.node-switch,.ui-switch) {
+    position:relative;
+    align-self:center;
+    height:32px;
+    min-height:32px;
+    margin-block:0;
+    padding:0 8px;
+    border:0;
+    border-radius:var(--control-radius);
+    background:transparent;
+    box-shadow:none;
+    touch-action:manipulation;
+    transition:background-color var(--motion-fast) var(--ease-out),color var(--motion-fast) var(--ease-out);
+  }
+  .bar > .ui-switch { width:32px; min-width:32px; padding:0; }
+  .bar > .node-switch { min-width:32px; }
+  .bar > .node-switch[aria-expanded=true] { background:var(--color-hover); }
+  @media (hover:hover) {
+    .bar > :is(.node-switch,.ui-switch):hover { background:var(--color-hover); }
+  }
   .switch-field {
     display:flex;
     flex-direction:row;
@@ -295,6 +316,7 @@
   }
   @media (max-width:690px), (pointer:coarse) {
     :root { --control-inset:8px; --control-hit-inset:8px; --action-hit-inset:9px; }
+    .bar > :is(.node-switch,.ui-switch)::before { content:""; position:absolute; inset:-6px; width:auto; height:auto; transform:none; }
     :is(.status-tabs,.launch-host,.host-segments,.approval-tabs,.effort-ticks) {
       background:linear-gradient(to bottom,transparent 5px,var(--segment-track) 5px,var(--segment-track) calc(100% - 5px),transparent calc(100% - 5px));
     }

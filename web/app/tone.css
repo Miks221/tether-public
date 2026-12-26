@@ -131,8 +131,8 @@
   .bar { padding-inline:max(20px,var(--safe-left)) max(20px,var(--safe-right)); border-color:var(--tone-border); background:var(--tone-bg-sidebar); }
   .brand { font-family:var(--tone-font-display); font-size:22px; font-weight:600; letter-spacing:-.04em; }
   .status { font-size:12px; }
-  .ui-switch.tone-btn { min-height:32px; gap:5px; padding-inline:8px; font-size:12px; white-space:nowrap; color:var(--tone-ink-secondary); }
-  .node-switch.tone-btn { min-height:32px; max-width:240px; padding-inline:8px; font-size:12px; }
+  .ui-switch.tone-btn { color:var(--tone-ink-secondary); }
+  .node-switch.tone-btn { max-width:240px; font-size:12px; }
   .node-menu { border-color:var(--tone-border); border-radius:var(--tone-radius-lg); background:var(--tone-bg-popover); box-shadow:var(--tone-shadow-popover); }
   .node-menu .node { border-radius:var(--tone-radius-md); }
   .tabs { background:var(--tone-bg-sidebar); border-color:var(--tone-border); }
@@ -444,7 +444,7 @@
     .tone-btn.card-fold { width:44px; min-width:44px; height:44px; padding:0; }
     .card-fold::after,.tone-tabs-trigger::after,.tone-btn.copy-turn:not([data-state])::after { content:none; }
     .tone-btn[data-size=sm] { min-height:32px; font-size:13px; }
-    .ui-switch.tone-btn,.node-switch.tone-btn { min-height:36px; font-size:13px; margin-block:4px; }
+    .node-switch.tone-btn { font-size:13px; }
     .tone-input,.tone-textarea,.tone-prompt-composer .tone-textarea,select { min-height:44px; font-size:16px; }
     .tone-select-trigger { min-height:36px; font-size:14px; }
     .tone-tabs-list { padding:6px 2px; gap:2px; }
@@ -595,7 +595,6 @@
   @media (max-width:480px) {
     .bar { padding-inline:max(12px,var(--safe-left)) max(12px,var(--safe-right)); }
     .brand { font-size:20px; }
-    .ui-switch.tone-btn { padding-inline:8px; }
     .node-switch.tone-btn { max-width:100%; }
     .head { flex-wrap:wrap; }
     .conv-head { flex-wrap:nowrap; }

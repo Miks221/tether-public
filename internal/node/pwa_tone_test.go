@@ -65,7 +65,7 @@ func toneMobile(page *cdpPage, name, check string) {
                 if (r.left < 15 || r.right > innerWidth-15 || r.top < 0 || r.bottom > innerHeight ||
                     font(modal.querySelector("h2")) !== 15 || modal.scrollWidth > modal.clientWidth+1) return "dialog frame";
               } else {
-                if (!hit(one("#ui-switch")) || box(one("#ui-switch")).height !== 36) return ["UI switch",misses];
+                if (!hit(one("#ui-switch")) || box(one("#ui-switch")).height !== 32) return ["UI switch",misses];
                 const tabs = all("#tabs a");
                 if (tabs.length) {
                   const nav = box(one("#tabs"));
