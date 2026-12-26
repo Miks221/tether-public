@@ -624,6 +624,19 @@ main:is(#view,.view):has(> .composer,> .launch-preview) { display:flex; flex-dir
 .bubble .who { display:none; }
 .bubble.user { align-self:flex-end; width:fit-content; max-width:calc(100% - var(--space-6)); padding:var(--space-2) var(--space-2-5); border:1px solid var(--color-bubble-border); border-radius:var(--radius-bubble); background:var(--color-bubble); color:var(--color-ink); box-shadow:var(--shadow-input); -webkit-backdrop-filter:var(--blur-surface); backdrop-filter:var(--blur-surface); }
 .bubble.assistant { padding:0; color:var(--color-ink); }
+.bubble.user[data-send-state] { position:relative; }
+.bubble.user[data-send-state]::after { content:""; display:block; height:2px; margin-top:6px; border-radius:1px; background:currentColor; opacity:.35; transform-origin:left; }
+.bubble.user[data-send-state="sending"]::after { animation:send-progress 1.2s ease-in-out infinite alternate; }
+.bubble.user[data-send-state="sent"]::after { opacity:.15; }
+.bubble.user[data-send-state="uncertain"]::after { content:"待确认"; height:auto; background:none; opacity:1; font-size:11px; color:var(--cursor-text-tertiary); }
+@keyframes send-progress { from { transform:scaleX(.2); opacity:.2; } to { transform:scaleX(.8); opacity:.5; } }
+.send-receipts { display:grid; gap:6px; min-width:0; }
+.send-receipts[hidden] { display:none; }
+.queue-receipt { min-width:0; padding:8px 10px; border:1px solid var(--color-bubble-border); border-radius:var(--radius-bubble); background:var(--color-bubble); }
+.queue-receipt-label { display:block; font-size:11px; line-height:16px; color:var(--cursor-text-tertiary); }
+.queue-receipt .text { margin:2px 0 0; font-size:12px; line-height:18px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:72px; overflow:auto; }
+:root[data-motion="reduce"] .bubble.user[data-send-state="sending"]::after { animation:none; transform:scaleX(.5); }
+@media (prefers-reduced-motion:reduce) { .bubble.user[data-send-state="sending"]::after { animation:none; transform:scaleX(.5); } }
 
 /* Activity rows: Cursor's sentence, a verb and then its details, one line, no box. The verb is a step
    brighter than the details; while the work is in progress the verb alone carries Cursor's shimmer. */

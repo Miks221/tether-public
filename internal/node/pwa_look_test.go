@@ -665,9 +665,17 @@ func TestPWAListMarksWorkingConversations(t *testing.T) {
 	p.until("the Codex list again", `document.querySelectorAll("#conv-list a.conv").length === 2`, uiWait)
 	p.pickHost("kiro")
 	p.until("a number for the finished Codex row", `((t) => !!t && t.dataset.kind === "count" && t.textContent === "1" && getComputedStyle(t).animationName === "none")(document.querySelector('#list-hosts .host-segment[data-host="codex"] > .host-mark'))`, uiWait)
-	// a change the page hears of in a host it does not show: its tab no longer claims anything
 	p.n.EmitData(protocol.EventConversationsChanged, "", map[string]any{"host": "codex", "ids": []string{hostCodexA}})
-	p.until("no claim once it may be stale", `!document.querySelector('#list-hosts .host-segment[data-host="codex"] > .host-mark')`, uiWait)
+	p.n.EmitData(protocol.EventHostsChanged, "", map[string]any{"hosts": map[string]any{"cursor": map[string]any{"asking": 3}}})
+	p.until("later host event was received", `document.querySelector('#list-hosts .host-segment[data-host="cursor"] > .host-mark')?.textContent === "5"`, uiWait)
+	p.holds("Codex keeps its last known count while Kiro is selected", `document.querySelector('#list-hosts .host-segment[data-host="codex"] > .host-mark')?.textContent === "1"`)
+	for _, theme := range []string{"tone", "classic"} {
+		p.eval(`(() => {const target = new URL(location.href); target.searchParams.set("ui", ` + jsonString(theme) + `); location.replace(target); return true;})()`)
+		p.until("cached badge restored in "+theme, `document.documentElement.dataset.ui === `+jsonString(theme)+` && `+listHostOn("kiro")+` && document.querySelector('#list-hosts .host-segment[data-host="codex"] > .host-mark')?.textContent === "1"`, uiWait)
+	}
+	rows = nil
+	p.pickHost("codex")
+	p.until("a fresh empty list clears the cached badge", `document.querySelectorAll("#conv-list a.conv").length === 0 && !document.querySelector('#list-hosts .host-segment[data-host="codex"] > .host-mark')`, uiWait)
 	p.viewport(390, 844)
 	p.clean("look: list marks")
 }

@@ -13,6 +13,7 @@ var (
 	ErrModelRefused = errors.New("codex: model or effort refused")
 	ErrActiveWriter = errors.New("codex: another client owns this thread")
 	ErrUnconfirmed  = errors.New("codex: no confirmation after dispatch")
+	ErrSteerOptions = errors.New("codex: live input cannot change turn settings or execution policy")
 )
 
 type serverError struct {

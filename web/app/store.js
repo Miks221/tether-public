@@ -742,6 +742,15 @@ export function putThread(storage, nodeId, convId, page, host = "cursor") {
   if (page.generating === true) kept.generating = true;
   const queue = queueOf(page.queue);
   if (queue) kept.queue = queue;
+  if (host === "codex" && Array.isArray(page.receipts)) {
+    kept.receipts = page.receipts.filter(item => plain(item) && typeof item.text === "string" && item.text.length <= MAX_DRAFT && ["sending", "sent", "uncertain", "queued"].includes(item.status)).slice(-MAX_QUEUE).map(item => ({
+      text: item.text,
+      after: Number.isSafeInteger(item.after) && item.after >= 0 ? item.after : null,
+      status: item.status,
+      queueId: clip(item.queueId, 128),
+      nativeQueue: item.nativeQueue === true,
+    }));
+  }
   if (stamp(page.syncedAt)) kept.syncedAt = stamp(page.syncedAt);
   const related = relatedOf(page.related);
   if (related) kept.related = related;

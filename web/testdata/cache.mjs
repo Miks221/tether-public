@@ -7,6 +7,17 @@ const store = await import(pathToFileURL(process.argv[2]).href);
 const node = "dev_" + "A".repeat(24);
 const other = "dev_" + "B".repeat(24);
 
+{
+  const cache = memory();
+  const receipt = { text: "synthetic pending message", after: 12, status: "uncertain", queueId: "receipt", nativeQueue: true, extra: "drop" };
+  store.putThread(cache, node, "pending", { bubbles: [], receipts: [receipt, { ...receipt, text: "x".repeat(store.MAX_DRAFT + 1) }, { ...receipt, status: "invalid" }] }, "codex");
+  assert.deepEqual(store.threadOf(cache, node, "pending", "codex").receipts, [{ text: receipt.text, after: 12, status: "uncertain", queueId: "receipt", nativeQueue: true }]);
+  assert.equal(store.threadOf(cache, other, "pending", "codex"), null);
+  assert.equal(store.threadOf(cache, node, "pending", "cursor"), null);
+  store.putThread(cache, node, "pending", { bubbles: [], receipts: [] }, "codex");
+  assert.deepEqual(store.threadOf(cache, node, "pending", "codex").receipts, []);
+}
+
 function memory(items) {
   const m = new Map(Object.entries(items ?? {}));
   return {

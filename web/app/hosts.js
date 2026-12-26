@@ -56,6 +56,7 @@ export const HOSTS = {
   codex: {
     id: "codex",
     label: "Codex",
+    immediateSend: true,
     actions: { list: "codex.conversations.list", read: "codex.conversation.read", send: "codex.conversation.send", stop: "codex.conversation.interrupt", respond: "codex.interaction.respond", new: "codex.conversation.new", open: "codex.open", status: "codex.status", restart: "codex.restart", resume: "codex.conversation.continue" },
     queue: true,
     cont: false,

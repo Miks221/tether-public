@@ -196,6 +196,7 @@ func (n *Node) codexList(ctx context.Context, _ Caller, args json.RawMessage) (a
 type codexPage struct {
 	db.Page
 	ManagedTurn string             `json:"managed_turn"`
+	Shared      bool               `json:"shared_runtime"`
 	Activity    *protocol.Activity `json:"activity"`
 	Asks        []codexAskCard     `json:"asks"`
 	// Resumable: the last turn stopped midway and the conversation is idle,
@@ -224,7 +225,11 @@ func (n *Node) codexRead(ctx context.Context, _ Caller, args json.RawMessage) (a
 	}
 	out := codexPage{Page: page, Activity: n.activityOf(hostCodex, a.ID), Asks: n.codex.asksFor(a.ID)}
 	if active, _ := n.codexFirst(a.ID); active != nil {
-		out.ManagedTurn = active.TurnID()
+		if shared, ok := active.(interface{ Shared() bool }); ok && shared.Shared() {
+			out.Shared = true
+		} else {
+			out.ManagedTurn = active.TurnID()
+		}
 	}
 	if t, err := r.Thread(ctx, a.ID); err == nil {
 		if st, err := r.State(t); err == nil {
@@ -262,6 +267,7 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 		Model       string   `json:"model"`  // optional: the model of this turn and the ones after it
 		Effort      string   `json:"effort"` // optional: likewise, the reasoning effort
 		Attachments []string `json:"attachments,omitempty"`
+		Immediate   bool     `json:"immediate,omitempty"`
 	}
 	if err := decodeArgs(args, &a); err != nil {
 		return nil, err
@@ -280,6 +286,12 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	r, err := n.codexReader()
 	if err != nil {
 		return nil, err
+	}
+	if a.Immediate {
+		reply, handled, err := n.codexSteer(ctx, c, a.ID, a.Text, codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics), Execution: n.codexExecution(c.Share)})
+		if handled || err != nil {
+			return reply, err
+		}
 	}
 	if _, in := n.codexFirst(a.ID); in {
 		if err := n.codexClientSend(a.ID); err != nil {
@@ -304,6 +316,12 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	st, err := r.State(t)
 	if err != nil {
 		return nil, n.codexThreadError("codex send", err)
+	}
+	if a.Immediate && st.Generating && !n.codex.asking(t.ID) {
+		reply, handled, err := n.codexSharedSteer(ctx, c, t, st.TurnID, a.Text, codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics), Execution: n.codexExecution(c.Share)})
+		if handled || err != nil {
+			return reply, err
+		}
 	}
 	if busy := st.Generating || n.codex.asking(t.ID) || n.hq.awaitingTurn(t.ID, n.now()); busy || n.Queue.Len(t.ID) > 0 {
 		return n.hostEnqueue(hostCodex, t.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, !busy)
@@ -1067,6 +1085,16 @@ func (n *Node) codexInterrupt(ctx context.Context, _ Caller, args json.RawMessag
 		return map[string]any{"stopped": false}, nil
 	}
 	c, err := dialCodexIPC(ctx, n.codex.paths)
+	if errors.Is(err, codex.ErrNoDesktop) {
+		sharedErr := interruptSharedCodex(ctx, n.codex.paths, a.ID, st.TurnID)
+		if sharedErr == nil {
+			n.hostInterrupted(a.ID, true)
+			return map[string]any{"stopped": true}, nil
+		}
+		if !errors.Is(sharedErr, codex.ErrNoShared) {
+			return nil, protocol.NewError(protocol.CodeUnavailable, "Codex did not confirm interruption; check the conversation")
+		}
+	}
 	if err != nil {
 		return nil, n.codexIPCError("codex interrupt", a.ID, err, false)
 	}

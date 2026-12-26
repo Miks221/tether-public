@@ -63,6 +63,66 @@ func (server *Node) codexClientSend(id string) error {
 	return nil
 }
 
+func (server *Node) codexSteer(ctx context.Context, caller Caller, id, text string, options codex.TurnOptions) (any, bool, error) {
+	if active, _ := server.codexFirst(id); active == nil {
+		return nil, false, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, codexSendBudget)
+	defer cancel()
+	done, _, err := server.lineUp(ctx, id)
+	if err != nil {
+		return nil, true, protocol.NewError(protocol.CodeUnavailable, "Codex delivery is busy; nothing was sent")
+	}
+	defer done()
+	if err := server.codexClientSend(id); err != nil {
+		return nil, true, err
+	}
+	active, _ := server.codexFirst(id)
+	steerer, supported := active.(interface {
+		Steer(context.Context, string, codex.TurnOptions) (string, error)
+	})
+	if !supported || server.codex.asking(id) {
+		return nil, false, nil
+	}
+	options.Execution = server.codexExecution(caller.Share)
+	turn, err := steerer.Steer(ctx, text, options)
+	if errors.Is(err, codex.ErrSteerOptions) {
+		return nil, false, nil
+	}
+	if errors.Is(err, codex.ErrUnconfirmed) {
+		return nil, true, codexUnconfirmed()
+	}
+	if err != nil {
+		return nil, true, protocol.NewError(protocol.CodeUnavailable, "Codex refused live input; nothing was sent")
+	}
+	server.EmitData(protocol.EventConversation, id, map[string]string{"type": "codex", "action": "sent", "turn_id": turn})
+	return map[string]any{"sent": true, "how": "steer", "turn_id": turn}, true, nil
+}
+
+var steerSharedCodex = codex.SteerShared
+var interruptSharedCodex = codex.InterruptShared
+
+func (server *Node) codexSharedSteer(ctx context.Context, caller Caller, thread codex.Thread, turn, text string, options codex.TurnOptions) (any, bool, error) {
+	if _, err := server.codexWorkspace(codex.PlainPath(thread.Cwd)); err != nil {
+		return nil, true, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, codexSendBudget)
+	defer cancel()
+	options.Execution = server.codexExecution(caller.Share)
+	confirmed, err := steerSharedCodex(ctx, server.codex.paths, thread, turn, text, options)
+	if errors.Is(err, codex.ErrNoShared) || errors.Is(err, codex.ErrSteerOptions) {
+		return nil, false, nil
+	}
+	if errors.Is(err, codex.ErrUnconfirmed) {
+		return nil, true, codexUnconfirmed()
+	}
+	if err != nil {
+		return nil, true, protocol.NewError(protocol.CodeUnavailable, "Codex refused shared live input; nothing was sent")
+	}
+	server.EmitData(protocol.EventConversation, thread.ID, map[string]string{"type": "codex", "action": "sent", "turn_id": confirmed})
+	return map[string]any{"sent": true, "how": "steer", "turn_id": confirmed}, true, nil
+}
+
 func (server *Node) codexHandback(ctx context.Context, id, turn string) (any, error) {
 	done, _, err := server.lineUp(ctx, id)
 	if err != nil {

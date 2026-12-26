@@ -1082,13 +1082,20 @@ class Link {
     const live = () => this.conn === via && !via.over && !this.stopped && !this.closed && (early || this.ready);
     if (!live()) throw new Error(conn.NOT_SENT);
     return new Promise((resolve, reject) => {
+      let dispatched = false;
       const timer = setTimeout(() => {
         this.pending.delete(req.id);
-        reject(new Error("node 没有及时回应"));
+        const error = new Error(dispatched ? "node 没有及时回应" : conn.NOT_SENT);
+        error.maybeDelivered = dispatched;
+        reject(error);
       }, CALL_TIMEOUT);
       this.pending.set(req.id, { resolve, reject, timer });
       Promise.resolve()
-        .then(() => (live() ? via.send(req) : undefined))
+        .then(() => {
+          if (!live()) return;
+          dispatched = true;
+          return via.send(req);
+        })
         .catch(() => {}); // a lost connection rejects it in lost()
     });
   }
@@ -1383,7 +1390,8 @@ function keepThread(state, now = false) {
   conn.later("thread:" + key, now ? 0 : 1000, () => {
     const link = state.link;
     if (!link.node.id || !links.includes(link)) return; // the node was forgotten meanwhile
-    store.putThread(localStorage, link.node.id, state.id, { title: link.titles.get(key) || "", bubbles: state.kept, lastRow: state.lastRow, nextBefore: state.keptBefore, updatedAt: link.updated.get(key) || state.cachedAt, generating: state.generating || !!state.tail?.working, queue: state.queue, syncedAt: state.syncedAt, related: state.related, source: state.source || "" }, state.host);
+    const receipts = state.echoes.map(echo => ({ text: echo.text, after: echo.after, status: echo.queued ? "queued" : echo.node.dataset.sendState, queueId: echo.queueId, nativeQueue: echo.nativeQueue }));
+    store.putThread(localStorage, link.node.id, state.id, { title: link.titles.get(key) || "", bubbles: state.kept, lastRow: state.lastRow, nextBefore: state.keptBefore, updatedAt: link.updated.get(key) || state.cachedAt, generating: state.generating || !!state.tail?.working, queue: state.queue, receipts, syncedAt: state.syncedAt, related: state.related, source: state.source || "" }, state.host);
   });
   if (now) conn.flush();
 }
@@ -4242,14 +4250,13 @@ function setListHost(id) {
 // What the page counted of each host's conversations, per link, for a node
 // too old to give its own counts (hosts): how many work and how many wait
 // for an answer in the list it last loaded on this page ({host: {generating,
-// asking}}). A host whose list was not loaded here, or changed since
-// (conversations.changed names the host), is not known.
+// asking}}).
 const hostWork = new WeakMap();
 function noteHostWork(link, host, rows) {
   if (!link) return;
   const known = hostWork.get(link) || {};
   if (rows) known[host] = hostCounts(rows, host);
-  else delete known[host];
+  else known[host] = null;
   hostWork.set(link, known);
   paintHostMarks(link);
 }
@@ -4265,7 +4272,7 @@ function hostCountsOf(link) {
   const out = {};
   for (const id of HOST_IDS) {
     const node = fromNode && fromNode[id] ? fromNode[id] : null;
-    const list = listed[id];
+    const list = Object.hasOwn(listed, id) ? listed[id] : hostCounts(cachedList(link, id), id);
     if (!node && !list) continue;
     const asking = Number((node || list).asking) || 0;
     const done = Number(list?.done) || 0;
@@ -5685,7 +5692,19 @@ async function renderConversation(host, id) {
   const kin = host === "cursor" ? el("div", { class: "kin", id: "kin", hidden: true, role: "group", "aria-label": "子任务、终端和侧聊" }) : null;
   state.kin = kin;
   // the queue and those chips stay put while the thread scrolls
-  const dock = el("div", { class: "thread-dock" }, ...[queueBox, kin].filter(Boolean));
+  state.sendReceipts = el("section", { class: "send-receipts", hidden: true, "aria-label": "排队消息" });
+  if (host === "codex" && Array.isArray(cached?.receipts)) {
+    for (const receipt of cached.receipts.slice(-store.MAX_QUEUE)) {
+      if (typeof receipt?.text !== "string" || receipt.text.length > store.MAX_DRAFT) continue;
+      const node = el("div", { class: "bubble user", "data-echo": "1" }, receipt.text);
+      state.echoes.push({ text: receipt.text, after: receipt.after, node });
+      if (receipt.status === "queued") queueEcho(state, node, { item_id: receipt.queueId, codex_queue: receipt.nativeQueue });
+      else paintEchoState(node, receipt.status === "sent" ? "sent" : "uncertain");
+    }
+    settleEchoes(state, cached.bubbles);
+    restoreEchoes(state);
+  }
+  const dock = el("div", { class: "thread-dock" }, ...[queueBox, state.sendReceipts, kin].filter(Boolean));
   // the way down to messages that came while the reader was further up: over the end of the thread, gone once he
   // is at its newest line
   const subs = host === "cursor" ? el("div", { id: "subagents", hidden: true }) : null;
@@ -5764,8 +5783,15 @@ async function renderConversation(host, id) {
       grow();
       let r;
       try {
-        r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(h.cursorQueue ? { with_cursor: true } : {}) });
+        r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(h.immediateSend ? { immediate: true } : {}), ...(h.cursorQueue ? { with_cursor: true } : {}) });
       } catch (err) {
+        if (err?.maybeDelivered || (host === "codex" && /may have gone out/i.test(nodeRaw(err)))) {
+          paintEchoState(echo, "uncertain");
+          keepThread(state, true);
+          holdDraft = null;
+          saveDraft();
+          throw new Error("发送状态待确认，请先查看对话，避免重复发送");
+        }
         dropEcho(state, echo);
         holdDraft = null;
         state.lastAcceptedSend = null;
@@ -5788,7 +5814,10 @@ async function renderConversation(host, id) {
       }
       const queued = !!r?.queued;
       state.resumable = false; // the message is the next turn
-      if (queued) dropEcho(state, echo); // it waits in the queue, and shows in the thread when it is delivered
+      if (queued && host === "codex") queueEcho(state, echo, r);
+      else if (queued) dropEcho(state, echo);
+      else paintEchoState(echo, "sent");
+      keepThread(state, true);
       // The field was cleared before the request. A visible shortcode now
       // belongs to the next draft, not to the send being acknowledged.
       if (!text.value) short?.clear();
@@ -6403,6 +6432,8 @@ function placeEcho(state, text) {
   state.thread.querySelector(":scope > .empty")?.remove();
   state.thread.append(node);
   state.echoes.push({ text, node, after: state.loaded ? state.lastRow || 0 : null });
+  paintEchoState(node, "sending");
+  keepThread(state, true);
   motionOnce(node, "motion-item");
   revealNewest(state.thread);
   return node;
@@ -6411,10 +6442,42 @@ function placeEcho(state, text) {
 function dropEcho(state, node) {
   node.remove();
   state.echoes = state.echoes.filter((e) => e.node !== node);
+  if (state.sendReceipts) state.sendReceipts.hidden = !state.sendReceipts.children.length;
+  keepThread(state);
+}
+
+function paintEchoState(node, status) {
+  node.dataset.sendState = status;
+  node.setAttribute("aria-busy", status === "sending" ? "true" : "false");
+  node.title = { sending: "发送中", sent: "已发送，等待会话记录", uncertain: "发送状态待确认，请勿重复发送" }[status] || "";
+}
+
+function queueEcho(state, node, receipt) {
+  const echo = state.echoes.find(entry => entry.node === node);
+  if (!echo || !state.sendReceipts) return;
+  echo.queueId = receipt.item_id || "";
+  echo.nativeQueue = receipt.codex_queue === true;
+  echo.queued = true;
+  node.className = "queue-receipt";
+  node.removeAttribute("data-send-state");
+  node.removeAttribute("aria-busy");
+  node.title = "";
+  node.dataset.submission = echo.queueId;
+  node.replaceChildren(
+    el("span", { class: "queue-receipt-label" }, echo.nativeQueue ? "在 Codex 排队" : "已排队"),
+    el("p", { class: "text" }, echo.text),
+  );
+  state.sendReceipts.append(node);
+  state.sendReceipts.hidden = false;
+  motionOnce(node, "motion-item");
 }
 
 function restoreEchoes(state) {
-  for (const e of state.echoes) if (!e.node.isConnected) state.thread.append(e.node);
+  for (const echo of state.echoes) {
+    const target = echo.queued ? state.sendReceipts : state.thread;
+    if (!echo.node.isConnected && target) target.append(echo.node);
+  }
+  if (state.sendReceipts) state.sendReceipts.hidden = !state.sendReceipts.children.length;
 }
 
 // armEchoes starts the wait for a later row once the first read has said how
@@ -6427,6 +6490,7 @@ function armEchoes(state) {
 // takes the next new user row when the host did not store the text as typed.
 function settleEchoes(state, bubbles, loose = false) {
   if (!state.echoes.length || !bubbles?.length) return;
+  loose = loose && state.host !== "codex";
   const taken = new Set();
   const used = new Set();
   const claim = (bi, ei) => {
@@ -6459,6 +6523,8 @@ function settleEchoes(state, bubbles, loose = false) {
     state.echoes[i].node.remove();
     state.echoes.splice(i, 1);
   }
+  if (state.sendReceipts) state.sendReceipts.hidden = !state.sendReceipts.children.length;
+  if (taken.size) keepThread(state);
 }
 
 // loadThread subscribes to the open conversation and reads its last page,
@@ -7226,6 +7292,9 @@ function renderQueue(state, reply, count = 0) {
   const { id, link } = state;
   const parts = queueParts(reply, host.cursorQueue && state.queue && Array.isArray(state.queue.cursor) ? state.queue.cursor : []);
   const items = parts.items;
+  for (const echo of [...state.echoes]) {
+    if (echo.queued && !echo.nativeQueue && items.some(item => item.item_id === echo.queueId)) dropEcho(state, echo.node);
+  }
   const cursor = host.cursorQueue
     ? parts.cursor.map((it) => ({ item_id: it.id || it.item_id, preview: it.preview, model: it.model }))
     : [];
@@ -7572,7 +7641,6 @@ function onEvent(link, f) {
     // a side chat opened or closed in Cursor changes the side chat, not this conversation
     if (current && current.link === link && current.host === "cursor" && changed === "cursor") refreshRelated(current);
     if (listHost === "active" || changed === listHost) scheduleListRefresh();
-    else noteHostWork(link, changed, null); // its list is not asked for now: what its tab said is no longer known
   } else if (f.event === "queue.changed" && current && current.link === link && f.conversation === current.id) hearQueue(current, f.data || {}, 0, f.ts);
   else if (f.event === "cursor.started" || f.event === "cursor.exited" || f.event === "node.restarted") refreshStatus();
 }

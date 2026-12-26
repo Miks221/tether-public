@@ -47,6 +47,10 @@ type FirstTurn struct {
 	seq        int
 	pending    map[int]chan rpcReply
 	turn       string
+	policy     executionPolicy
+	shared     bool
+	ended      bool
+	completion []json.RawMessage
 	err        error
 	refused    int // approval requests answered with a refusal
 	decide     func(context.Context, string, string, json.RawMessage) (any, error)
@@ -119,6 +123,9 @@ func StartFirstTurn(life context.Context, p Paths, cwd, text string, opt TurnOpt
 // returned FirstTurn, which has no conversation until begin. It lives at
 // most until life ends or limit has passed (the returned context).
 func startAppServer(life context.Context, p Paths, dir string, limit time.Duration) (*FirstTurn, context.Context, error) {
+	if turn, run, err := startShared(life, p, limit); !errors.Is(err, ErrNoShared) {
+		return turn, run, err
+	}
 	if p.Executable == "" {
 		return nil, nil, ErrNoCLI
 	}
@@ -286,6 +293,7 @@ func (f *FirstTurn) begin(ctx context.Context, cwd, text string, opt TurnOptions
 	}
 	f.mu.Lock()
 	f.decide = opt.Decide
+	f.policy = policy
 	f.mu.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
@@ -367,7 +375,12 @@ func (f *FirstTurn) begin(ctx context.Context, cwd, text string, opt TurnOptions
 	f.mu.Lock()
 	f.turn = turn.Turn.ID
 	close(f.started)
+	completion := f.completion
+	f.completion = nil
 	f.mu.Unlock()
+	for _, event := range completion {
+		f.completed(event)
+	}
 	return nil
 }
 
@@ -386,6 +399,39 @@ func (f *FirstTurn) TurnID() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.turn
+}
+
+func (f *FirstTurn) Steer(ctx context.Context, text string, opt TurnOptions) (string, error) {
+	policy, err := executionFor(opt.Execution)
+	if err != nil {
+		return "", err
+	}
+	f.mu.Lock()
+	thread, turn, activePolicy := f.ID, f.turn, f.policy
+	f.mu.Unlock()
+	if opt.Model != "" || opt.Effort != "" || policy != activePolicy || thread == "" || turn == "" {
+		return "", ErrSteerOptions
+	}
+	return f.sendSteer(ctx, thread, turn, text, opt.Images)
+}
+
+func (f *FirstTurn) sendSteer(ctx context.Context, thread, turn, text string, images []string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	result, err := f.call(ctx, "turn/steer", map[string]any{
+		"threadId": thread, "expectedTurnId": turn, "input": TurnInput(text, images), "clientUserMessageId": newID(),
+	})
+	if err != nil {
+		return "", dispatchError(err)
+	}
+	var receipt struct {
+		TurnID string `json:"turnId"`
+	}
+	if json.Unmarshal(result, &receipt) != nil || receipt.TurnID != turn {
+		return "", ErrUnconfirmed
+	}
+	return turn, nil
 }
 
 func (f *FirstTurn) Interrupt(ctx context.Context) error {
@@ -466,16 +512,20 @@ func (f *FirstTurn) send(m any) error {
 // requests for a decision are routed, and turn/completed ends the turn.
 func (f *FirstTurn) serve(stdout io.Reader) {
 	defer func() {
-		_ = f.cmd.Wait()
-		f.group.Release() // what the app-server started and left behind
+		if f.cmd != nil {
+			_ = f.cmd.Wait()
+			f.group.Release()
+		}
 		f.cancelWait()
 		f.cancel()
 		close(f.done)
 	}()
 	br := bufio.NewReaderSize(stdout, 64<<10)
-	ended := false
 	for {
 		line, err := readLine(br)
+		f.mu.Lock()
+		ended := f.ended
+		f.mu.Unlock()
 		if err != nil {
 			if !ended {
 				f.stop(errors.New("codex: app-server exited before the turn ended"))
@@ -495,7 +545,6 @@ func (f *FirstTurn) serve(stdout io.Reader) {
 			f.resolved(m.Params)
 		case m.Method == "turn/completed":
 			if f.completed(m.Params) {
-				ended = true
 				time.AfterFunc(15*time.Second, f.cancel)
 			}
 		}
@@ -541,6 +590,26 @@ func (f *FirstTurn) completed(params json.RawMessage) bool {
 	if json.Unmarshal(params, &p) != nil || id == "" || (p.ThreadID != "" && p.ThreadID != id) || (turn != "" && p.Turn.ID != "" && p.Turn.ID != turn) {
 		return false
 	}
+	if f.shared {
+		if p.ThreadID != id || p.Turn.ID == "" || (p.Turn.Status != "completed" && p.Turn.Status != "interrupted" && p.Turn.Status != "failed") {
+			return false
+		}
+		if turn == "" {
+			f.mu.Lock()
+			if f.turn == "" {
+				if len(f.completion) < 8 {
+					f.completion = append(f.completion, append(json.RawMessage(nil), params...))
+				}
+				f.mu.Unlock()
+				return false
+			}
+			turn = f.turn
+			f.mu.Unlock()
+			if p.Turn.ID != turn {
+				return false
+			}
+		}
+	}
 	var err error
 	switch {
 	case p.Turn.Error != nil:
@@ -552,6 +621,7 @@ func (f *FirstTurn) completed(params json.RawMessage) bool {
 	}
 	f.mu.Lock()
 	f.err = err
+	f.ended = true
 	f.mu.Unlock()
 	f.cancelWait()  // an approval still waiting is not answered after the turn
 	f.stdin.Close() // the app-server exits once its input ends
@@ -589,7 +659,20 @@ func (f *FirstTurn) resolved(params json.RawMessage) {
 }
 
 func (f *FirstTurn) answer(id json.RawMessage, method string, params json.RawMessage) {
-	if _, ok := refusals[method]; !ok {
+	if f.shared {
+		var scope struct {
+			Thread string `json:"threadId"`
+			Turn   string `json:"turnId"`
+		}
+		if json.Unmarshal(params, &scope) != nil || scope.Thread == "" || scope.Thread != f.ThreadID() || scope.Turn == "" {
+			return
+		}
+		if turn := f.TurnID(); turn != "" && scope.Turn != turn {
+			return
+		}
+	}
+	_, supported := refusals[method]
+	if !supported && !f.shared {
 		_ = f.send(map[string]any{"id": id, "error": map[string]any{"code": -32601, "message": "not supported while tether runs this turn"}})
 		return
 	}
@@ -598,7 +681,7 @@ func (f *FirstTurn) answer(id json.RawMessage, method string, params json.RawMes
 	f.mu.Lock()
 	decide := f.decide
 	thread := f.ID
-	if decide == nil || thread == "" {
+	if (decide == nil || thread == "") && !f.shared {
 		f.mu.Unlock()
 		f.decline(idCopy, method)
 		return
@@ -619,7 +702,7 @@ func (f *FirstTurn) answer(id json.RawMessage, method string, params json.RawMes
 			delete(f.requests, key)
 			f.mu.Unlock()
 		}()
-		if method == RequestUserInput {
+		if f.shared || method == RequestUserInput {
 			select {
 			case <-f.started:
 			case <-ctx.Done():
@@ -629,13 +712,22 @@ func (f *FirstTurn) answer(id json.RawMessage, method string, params json.RawMes
 				Thread string `json:"threadId"`
 				Turn   string `json:"turnId"`
 			}
-			if json.Unmarshal(paramsCopy, &p) != nil || p.Thread != thread || p.Turn != f.turn {
-				f.decline(idCopy, method)
+			if json.Unmarshal(paramsCopy, &p) != nil || p.Thread != thread || p.Turn != f.TurnID() {
+				if !f.shared {
+					f.decline(idCopy, method)
+				}
 				return
 			}
 		}
 		if ctx.Err() == nil {
-			f.forward(ctx, decide, thread, idCopy, method, paramsCopy)
+			switch {
+			case !supported:
+				_ = f.send(map[string]any{"id": idCopy, "error": map[string]any{"code": -32601, "message": "not supported while tether runs this turn"}})
+			case decide == nil:
+				f.decline(idCopy, method)
+			default:
+				f.forward(ctx, decide, thread, idCopy, method, paramsCopy)
+			}
 		}
 	}()
 }

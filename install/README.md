@@ -128,6 +128,20 @@ macOS / Linux 包内含本系统两种架构，Windows 包内含 AMD64 程序；
 
 节点自动更新默认关闭；手动更新保留签名校验和空闲等待。中继服务器升级重新执行服务器安装命令即可。升级前先备份服务器配置和节点名单；备份中含敏感内容，应留在自己的安全存储，不放进分发包。
 
+## Codex 双端使用
+
+Tether 发送后立即显示用户气泡，下方进度条表示正在等待发送回执。回执不明时保留「待确认」，不要再次发送同一条。真正入队的消息显示在排队区；「在 Codex 排队」只表示原生队列已接收，不表示已经开始。原生队列回执尚不支持回读桌面端的删除操作。
+
+生成中发送默认优先即时插话；改变模型、推理强度、执行权限或正在等待审批时，仍保留排队。即时插话使用 Codex 自己的 `turn/steer`，不是先强杀当前任务再补发。
+
+要让桌面和 Tether 不争夺对话写权限，两端必须连接**同一个本机 app-server daemon**。仅给独立进程增加沙箱权限不能解决写者冲突。
+
+- 已验证 Codex CLI `0.179.0-alpha.5.1` 的 Unix 共享连接；不同桌面版本须核对其是否支持本机 daemon。
+- 先正常结束工作并退出桌面应用，再用与桌面相同版本的内置 `codex`、相同的 `CODEX_HOME` 执行 `codex app-server daemon start`。不要在有活跃工作时 restart daemon。
+- 支持此能力的 macOS 桌面，在下次启动前执行 `launchctl setenv CODEX_APP_SERVER_USE_LOCAL_DAEMON 1`；不能同时启用 `CODEX_APP_SERVER_FORCE_CLI=1` 或自定义 CLI override。这个环境设置属于当前登录会话，注销后需重新设置。撤回使用 `launchctl unsetenv CODEX_APP_SERVER_USE_LOCAL_DAEMON`，下次正常启动恢复原模式。
+- Tether 自动连接受保护、同用户的 control socket，不打开 TCP 监听，不修改账号、项目或沙箱设置。没有共享服务时保留独立进程与队列路径；Windows 当前仍使用原有路径。
+- Tether 更新不会替你重启 Codex，也不会自动切换正在运行的桌面。因此，未完成上述运行方式切换时，桌面独占的轮次仍只能排队。
+
 ## 重跑、重装与清理
 
 - 相同版本重复安装会复用程序并继续 setup；已有配置、身份和配对不会重新生成。
