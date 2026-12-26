@@ -1,0 +1,14 @@
+{
+	"nameShort": "Cursor",
+	"nameLong": "Cursor",
+	"version": "3.23.12",
+	"checksums": {
+		"vs/base/parts/sandbox/electron-sandbox/preload.js": "dhmtZvcJvIKeYmqFxkniijGOqDZD0yOblldPESiMu08",
+		"vs/workbench/workbench.desktop.main.js": "gZERGjPsBwkIvsbmDE63Xhk8VaFBeSzIeO/1+CBCiag",
+		"vs/workbench/workbench.desktop.main.css": "di6R+yvDR1q3dCSDUQGQYzP40cfzPkjis/oX8p2PBrg",
+		"vs/workbench/api/node/extensionHostProcess.js": "5LdJFjBcV8YvwEkVGt6nEZAkuAo6P8CcQGEO+pl+xHs",
+		"vs/code/electron-sandbox/workbench/workbench.html": "CzGy4f/BYSI1tdxLxJwIzStNkGYBLa4MXD6q2eMxkt4",
+		"vs/code/electron-sandbox/workbench/workbench.js": "V/qIzBLCrPSfE2B93LMCoHggeePtnFiLRNkN6k1gMj8"
+	},
+	"commit": "synthetic"
+}

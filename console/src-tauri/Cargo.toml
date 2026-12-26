@@ -1,0 +1,17 @@
+[package]
+name = "tether-console"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.82"
+description = "tether 值守端：设备权限、连接设备与 Kiro 账号"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+
+[profile.release]
+strip = true

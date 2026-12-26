@@ -1,0 +1,4 @@
+- insert:
+    - id: tether-dsh-bridge
+      name: tether-dsh-bridge
+      config: {}

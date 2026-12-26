@@ -1,0 +1,487 @@
+[
+  {
+    "name": "grok-4.7",
+    "clientDisplayName": "Grok 4.7",
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "parameterDefinitions": [
+      {
+        "id": "reasoning_effort",
+        "name": "Reasoning",
+        "enumParameter": {
+          "values": [
+            {
+              "value": "low"
+            },
+            {
+              "value": "medium"
+            },
+            {
+              "value": "high"
+            },
+            {
+              "value": "xhigh"
+            }
+          ]
+        }
+      },
+      {
+        "id": "fast",
+        "name": "Fast",
+        "booleanParameter": {
+          "values": [
+            {
+              "value": "true"
+            },
+            {
+              "value": "false"
+            }
+          ]
+        }
+      }
+    ],
+    "variants": [
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "low"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "medium"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "high"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "is_max_mode": false,
+        "is_default_non_max_config": true
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "false"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "is_max_mode": false
+      },
+      {
+        "parameter_values": [
+          {
+            "id": "reasoning_effort",
+            "value": "xhigh"
+          },
+          {
+            "id": "fast",
+            "value": "true"
+          }
+        ],
+        "is_max_mode": true,
+        "is_default_max_config": true
+      }
+    ]
+  },
+  {
+    "name": "grok-4.6",
+    "clientDisplayName": "Grok 4.6",
+    "supportsNonMaxMode": true,
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort"
+      },
+      {
+        "id": "speed",
+        "name": "Speed"
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          },
+          {
+            "id": "speed",
+            "value": "false"
+          }
+        ],
+        "isMaxMode": false,
+        "isDefaultNonMaxConfig": true
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          },
+          {
+            "id": "speed",
+            "value": "true"
+          }
+        ],
+        "isMaxMode": false
+      }
+    ]
+  },
+  {
+    "name": "claude-opus-5-5",
+    "clientDisplayName": "Claude Opus 5.5",
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": true,
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort",
+        "enumParameter": {
+          "values": [
+            {
+              "value": "low"
+            },
+            {
+              "value": "medium"
+            },
+            {
+              "value": "high"
+            },
+            {
+              "value": "xhigh"
+            },
+            {
+              "value": "max"
+            }
+          ]
+        }
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "low"
+          }
+        ],
+        "isMaxMode": false
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "medium"
+          }
+        ],
+        "isMaxMode": false
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          }
+        ],
+        "isMaxMode": false,
+        "isDefaultNonMaxConfig": true
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "xhigh"
+          }
+        ],
+        "isMaxMode": true
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "max"
+          }
+        ],
+        "isMaxMode": true,
+        "isDefaultMaxConfig": true
+      }
+    ]
+  },
+  {
+    "name": "claude-opus-4-8",
+    "clientDisplayName": "Claude Opus 4.8",
+    "supportsMaxMode": true,
+    "supportsNonMaxMode": false,
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort"
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "max"
+          }
+        ],
+        "isMaxMode": true,
+        "isDefaultMaxConfig": true
+      }
+    ]
+  },
+  {
+    "name": "gpt-6-astra",
+    "clientDisplayName": "GPT-6 Astra",
+    "supportsNonMaxMode": true,
+    "parameterDefinitions": [],
+    "variants": [
+      {
+        "parameter_values": [],
+        "is_max_mode": false,
+        "is_default_non_max_config": true
+      }
+    ]
+  },
+  {
+    "name": "claude-fable-5-2",
+    "clientDisplayName": "Claude Fable 5.2",
+    "supportsNonMaxMode": true,
+    "confirmationDialogue": {
+      "title": "Heads up",
+      "body": "This model costs more.",
+      "key": "k1",
+      "presentation": 1
+    },
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort",
+        "enumParameter": {
+          "values": [
+            {
+              "value": "high"
+            }
+          ]
+        }
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          }
+        ],
+        "isMaxMode": false,
+        "isDefaultNonMaxConfig": true
+      }
+    ]
+  },
+  {
+    "name": "gemini-4-neon",
+    "clientDisplayName": "Gemini 4 Neon",
+    "supportsNonMaxMode": true,
+    "isHidden": true,
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort",
+        "enumParameter": {
+          "values": [
+            {
+              "value": "high"
+            }
+          ]
+        }
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          }
+        ],
+        "isMaxMode": false,
+        "isDefaultNonMaxConfig": true
+      }
+    ]
+  },
+  {
+    "name": "muse-wonder-1",
+    "clientDisplayName": "Muse Wonder 1",
+    "supportsNonMaxMode": true,
+    "cloudMigrateToModel": "muse-wonder-2",
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort",
+        "enumParameter": {
+          "values": [
+            {
+              "value": "high"
+            }
+          ]
+        }
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          }
+        ],
+        "isMaxMode": false,
+        "isDefaultNonMaxConfig": true
+      }
+    ]
+  },
+  {
+    "name": "claude-sonnet-5-5",
+    "clientDisplayName": "Claude Sonnet 5.5",
+    "supportsNonMaxMode": true,
+    "parameterDefinitions": [
+      {
+        "id": "effort",
+        "name": "Effort",
+        "parameterType": {
+          "enumParameter": {
+            "values": [
+              {
+                "value": "low"
+              },
+              {
+                "value": "high"
+              },
+              {
+                "value": "xhigh",
+                "blockedByAdminAllowlist": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "variants": [
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "low"
+          }
+        ],
+        "isMaxMode": false,
+        "isDefaultNonMaxConfig": true
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "high"
+          }
+        ],
+        "isMaxMode": false,
+        "confirmationDialogue": {
+          "title": "Heads up",
+          "body": "This model costs more.",
+          "key": "k1",
+          "presentation": 1
+        }
+      },
+      {
+        "parameterValues": [
+          {
+            "id": "effort",
+            "value": "xhigh"
+          }
+        ],
+        "isMaxMode": false
+      }
+    ]
+  }
+]

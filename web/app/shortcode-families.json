@@ -1,0 +1,42 @@
+{
+  "ignore": ["cursor"],
+  "efforts": [
+    {"code": "n", "name": "none"},
+    {"code": "min", "name": "minimal"},
+    {"code": "l", "name": "low"},
+    {"code": "m", "name": "medium"},
+    {"code": "h", "name": "high"},
+    {"code": "xh", "name": "xhigh"},
+    {"code": "max", "name": "max"},
+    {"code": "u", "name": "ultra"}
+  ],
+  "families": [
+    {"code": "o", "name": "Claude Opus", "match": ["claude", "opus"]},
+    {"code": "f", "name": "Claude Fable", "match": ["claude", "fable"]},
+    {"code": "s", "name": "Claude Sonnet", "match": ["claude", "sonnet"]},
+    {"code": "hk", "name": "Claude Haiku", "match": ["claude", "haiku"]},
+    {"code": "g", "name": "Grok", "match": ["grok"]},
+    {"code": "sol", "name": "GPT Sol", "match": ["gpt", "sol"]},
+    {"code": "a", "name": "GPT Astra", "match": ["gpt", "astra"]},
+    {"code": "t", "name": "GPT Terra", "match": ["gpt", "terra"]},
+    {"code": "lu", "name": "GPT Luna", "match": ["gpt", "luna"]},
+    {"code": "cx", "name": "GPT Codex", "match": ["gpt", "codex"]},
+    {"code": "pm", "name": "GPT mini", "match": ["gpt", "mini"]},
+    {"code": "pn", "name": "GPT nano", "match": ["gpt", "nano"]},
+    {"code": "p", "name": "GPT", "match": ["gpt"], "exclude": ["sol", "astra", "terra", "luna", "codex", "mini", "nano", "chat"]},
+    {"code": "n", "name": "Gemini Neon", "match": ["gemini", "neon"]},
+    {"code": "c", "name": "Gemini Carbon", "match": ["gemini", "carbon"]},
+    {"code": "ar", "name": "Gemini Argon", "match": ["gemini", "argon"]},
+    {"code": "hy", "name": "Gemini Hydrogen", "match": ["gemini", "hydrogen"]},
+    {"code": "fl", "name": "Gemini Flash", "match": ["gemini", "flash"], "exclude": ["lite"]},
+    {"code": "gp", "name": "Gemini Pro", "match": ["gemini", "pro"]},
+    {"code": "w", "name": "Muse Wonder", "match": ["muse", "wonder"]},
+    {"code": "sp", "name": "Muse Spark", "match": ["muse", "spark"]},
+    {"code": "dp", "name": "DeepSeek Pro", "match": ["deepseek", "pro"], "version_prefix": ["v"]},
+    {"code": "d", "name": "DeepSeek", "match": ["deepseek"], "exclude": ["pro"], "version_prefix": ["v"]},
+    {"code": "k", "name": "Kimi", "match": ["kimi"], "version_prefix": ["k"]},
+    {"code": "glm", "name": "GLM", "match": ["glm"]},
+    {"code": "mm", "name": "MiniMax", "match": ["minimax"], "version_prefix": ["m"]},
+    {"code": "q", "name": "Qwen", "match": ["qwen"]}
+  ]
+}

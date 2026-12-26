@@ -1,0 +1,15 @@
+{
+  "name": "tether",
+  "short_name": "tether",
+  "description": "Cursor conversations on this phone: progress, history, messages, approvals.",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FCFCFC",
+  "theme_color": "#F3F3F3",
+  "icons": [
+    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

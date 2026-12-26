@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>安装 Tether</title>
+<link rel="icon" href="/app/icons/icon-192.png">
+<link rel="stylesheet" href="/app/style.css?v=@@v@@">
+<link id="tone-system" rel="stylesheet" href="/app/vendor/tone-1.2.0/tone.css?v=@@v@@" media="not all">
+<link id="tone-fonts" rel="stylesheet" href="/app/tone-fonts.css?v=@@v@@" media="not all">
+<link id="tone-adapter" rel="stylesheet" href="/app/tone.css?v=@@v@@" media="not all">
+<link rel="stylesheet" href="/app/controls.css?v=@@v@@">
+<link rel="stylesheet" href="/app/install.css?v=@@v@@">
+<script src="/app/ui-mode.js?v=@@v@@"></script>
+<script type="module" src="/app/install.js?v=@@v@@"></script>
+</head>
+<body class="install-page">
+<header class="install-header"><a class="brand" href="/">tether</a><a href="https://github.com/Miks221/tether-public/releases/latest/download/README.md" target="_blank" rel="noopener">完整手册 ↗</a></header>
+<main class="install-main">
+  <div class="install-intro"><p class="install-eyebrow">从安装到配对</p><h1>把你的工作台，带到手边。</h1><p>电脑运行 AI 应用，服务器负责转发，手机打开网页即可使用。</p></div>
+  <div class="install-layout">
+    <section class="install-primary" aria-labelledby="install-title">
+      <h2 id="install-title">你要安装在哪里？</h2>
+      <div class="status-tabs" role="tablist" aria-label="安装角色">
+        <button id="install-node-tab" type="button" class="status-tab" role="tab" aria-selected="true" aria-controls="install-panel" data-role="node">我的电脑</button>
+        <button id="install-relay-tab" type="button" class="status-tab" role="tab" aria-selected="false" aria-controls="install-panel" tabindex="-1" data-role="relay">中继服务器</button>
+      </div>
+      <div id="install-panel" role="tabpanel" aria-labelledby="install-node-tab">
+        <p id="install-role-help" class="hint">macOS / Linux · 以使用 AI 应用的普通用户运行</p>
+        <label for="install-host">你自己的中继域名</label>
+        <input id="install-host" type="text" inputmode="url" placeholder="relay.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="install-host-help install-error">
+        <p id="install-host-help" class="hint">可以粘贴 HTTPS 网址。不会自动使用当前网站或加入别人的网络。</p>
+        <p id="install-error" class="install-error" role="status" hidden></p>
+        <div class="install-command"><pre><code id="install-command">填写域名后生成安装命令</code></pre><button id="install-copy" type="button" class="btn" disabled>复制命令</button></div>
+        <p id="install-copy-status" class="hint" role="status" aria-live="polite"></p>
+        <ol id="install-steps"><li>在电脑终端运行命令，按提示安装。</li><li>在自己的服务器登记电脑，等待连接。</li><li>用手机打开输出的配对链接。</li></ol>
+        <p class="install-check">装好后检查：<code id="install-check">tether setup check</code></p>
+      </div>
+    </section>
+    <aside class="install-secondary" aria-label="下载与说明">
+      <h2>也可以下载完整安装包</h2>
+      <p class="hint">每个包同时包含 ARM64 与 AMD64、安装入口和操作手册。</p>
+      <a class="install-download" href="https://github.com/Miks221/tether-public/releases/latest/download/tether-macos.zip"><span>macOS <small>ZIP · 解压后运行 install.command</small></span><span aria-hidden="true">↓</span></a>
+      <a class="install-download" href="https://github.com/Miks221/tether-public/releases/latest/download/tether-linux.tar.gz"><span>Linux <small>tar.gz · 电脑端或中继服务器</small></span><span aria-hidden="true">↓</span></a>
+      <a class="install-download" href="https://github.com/Miks221/tether-public/releases/latest/download/tether-windows.zip"><span>Windows <small>ZIP · 解压后运行 install.ps1</small></span><span aria-hidden="true">↓</span></a>
+      <div class="install-note"><h3>还没有中继？</h3><p>选择「中继服务器」。准备自己的 Linux 服务器和域名；安装器会引导 Cloudflare 授权，也支持已有 HTTPS 反代。</p></div>
+      <div class="install-note"><h3>你的设备，你的权限。</h3><p>安装包不含账号、登录态或配对信息。首次安装生成独立身份，服务器登记和手机配对都由你控制。</p></div>
+    </aside>
+  </div>
+  <footer class="install-footer">下载地址仅分发程序，不是默认接入网络。系统权限与域名授权仍需由你确认。</footer>
+</main>
+</body>
+</html>

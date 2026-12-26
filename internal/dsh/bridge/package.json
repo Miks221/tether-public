@@ -1,0 +1,12 @@
+{
+  "name": "tether-dsh-bridge",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Lets the tether node on this computer see and drive DSH sessions.",
+  "main": "./index.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

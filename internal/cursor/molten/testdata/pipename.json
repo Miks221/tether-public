@@ -1,0 +1,1162 @@
+[
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": null,
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor-nightly",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-69761451e6d9"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-af1d36927f63"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": "cursor-dev",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-5d510e345efb"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": "",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor-a b",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-1c6620f663dc"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor-測試",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-0e73c39bbba2"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor-😀x",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-5d23f6d82cd4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob",
+  "data_folder_name": ".cursor-",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": null,
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor-nightly",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-69761451e6d9"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-af1d36927f63"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": "cursor-dev",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-5d510e345efb"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": "",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor-a b",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-1c6620f663dc"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor-測試",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-0e73c39bbba2"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor-😀x",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-5d23f6d82cd4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\",
+  "data_folder_name": ".cursor-",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": null,
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor-nightly",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-69761451e6d9"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-af1d36927f63"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": "cursor-dev",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-5d510e345efb"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": "",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor-a b",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-1c6620f663dc"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor-測試",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-0e73c39bbba2"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor-😀x",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-5d23f6d82cd4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:/Users/Bob",
+  "data_folder_name": ".cursor-",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": null,
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor-nightly",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-69761451e6d9"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-af1d36927f63"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": "cursor-dev",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-5d510e345efb"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": "",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor-a b",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-1c6620f663dc"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor-測試",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-0e73c39bbba2"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor-😀x",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-5d23f6d82cd4"
+ },
+ {
+  "goos": "windows",
+  "home": "c:\\users\\bob",
+  "data_folder_name": ".cursor-",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "c:\\users\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-17f0198124ff"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": null,
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-24a27837de48"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-24a27837de48"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor-nightly",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-4c0ed4317a80"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-27fa2710a223"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": "cursor-dev",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-0b74385062a6"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": "",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-24a27837de48"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor-a b",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-1efa7441753f"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor-測試",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-ad8ccd86de5e"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor-😀x",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-5e48d1af3816"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\İlker Öztürk",
+  "data_folder_name": ".cursor-",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\İlker Öztürk\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-24a27837de48"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": null,
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-9969205e75e4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-9969205e75e4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor-nightly",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-824ec9b9dbe5"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-198d499dd383"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": "cursor-dev",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-56954f6d8d47"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": "",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-9969205e75e4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor-a b",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-14d3a30a3aac"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor-測試",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-366f4122dcbf"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor-😀x",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-e3a1aae75c8c"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\ΟΔΥΣΣΕΑΣ",
+  "data_folder_name": ".cursor-",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\ΟΔΥΣΣΕΑΣ\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-9969205e75e4"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": null,
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-913c33048b3c"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-913c33048b3c"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor-nightly",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-c5142e73d868"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-e49a355f0f22"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": "cursor-dev",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-ce3d5e36629d"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": "",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-913c33048b3c"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor-a b",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-910a81d034e0"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor-測試",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-a3311d4c26c4"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor-😀x",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-ef0bc8ab440b"
+ },
+ {
+  "goos": "windows",
+  "home": "D:\\Profiles\\张三",
+  "data_folder_name": ".cursor-",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "D:\\Profiles\\张三\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-913c33048b3c"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": null,
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-64e0284e5b2c"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-64e0284e5b2c"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor-nightly",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-afe8d8f71f36"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-f92f19f2513d"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": "cursor-dev",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-c3ef0ed58f0e"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": "",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-64e0284e5b2c"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor-a b",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-b62ee2b48b26"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor-測試",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-358b4e075260"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor-😀x",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-de125648492d"
+ },
+ {
+  "goos": "windows",
+  "home": "\\\\server\\share\\home\\bob",
+  "data_folder_name": ".cursor-",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "\\\\server\\share\\home\\bob\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-64e0284e5b2c"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": null,
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-11ffa2e3a7b1"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-11ffa2e3a7b1"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor-nightly",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-5a6c9348af6d"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-a155b4f7dcd4"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": "cursor-dev",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-4657a56ab792"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": "",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-11ffa2e3a7b1"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor-a b",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-fe4d5363cd1c"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor-測試",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-ed5ac974655d"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor-😀x",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-58cbec0e77aa"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\Bob\\..\\Alice",
+  "data_folder_name": ".cursor-",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\Alice\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-11ffa2e3a7b1"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": null,
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-9e99bbc2ae60"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-9e99bbc2ae60"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor-nightly",
+  "user": "x😀y",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon-nightly",
+  "address": "\\\\.\\pipe\\grok-build-desktop-x__y-a2e41e57ac0e"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon-tethertest",
+  "address": "\\\\.\\pipe\\grok-build-desktop-user-a0734b365a3a"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": "cursor-dev",
+  "user": "-._",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon-cursor-dev",
+  "address": "\\\\.\\pipe\\grok-build-desktop--._-3e8c5eb719bc"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": "",
+  "user": "DOM\\user",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-DOM_user-9e99bbc2ae60"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor-a b",
+  "user": "Bob",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon-a_b",
+  "address": "\\\\.\\pipe\\grok-build-desktop-Bob-f84d12a0a18e"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor-測試",
+  "user": "bob.smith",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon-__",
+  "address": "\\\\.\\pipe\\grok-build-desktop-bob.smith-2c060487dfe9"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor-😀x",
+  "user": "a b",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon-__x",
+  "address": "\\\\.\\pipe\\grok-build-desktop-a_b-99cb392c0188"
+ },
+ {
+  "goos": "windows",
+  "home": "C:\\Users\\a.b\\.\\x",
+  "data_folder_name": ".cursor-",
+  "user": "张三",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "C:\\Users\\a.b\\x\\.grok\\agent-host-daemon",
+  "address": "\\\\.\\pipe\\grok-build-desktop-__-9e99bbc2ae60"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob",
+  "data_folder_name": null,
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon",
+  "address": "/Users/bob/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob",
+  "data_folder_name": ".cursor",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon",
+  "address": "/Users/bob/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon-tethertest",
+  "address": "/Users/bob/.grok/agent-host-daemon-tethertest/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob",
+  "data_folder_name": "weird name",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon-weird_name",
+  "address": "/Users/bob/.grok/agent-host-daemon-weird_name/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob/",
+  "data_folder_name": null,
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon",
+  "address": "/Users/bob/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob/",
+  "data_folder_name": ".cursor",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon",
+  "address": "/Users/bob/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob/",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon-tethertest",
+  "address": "/Users/bob/.grok/agent-host-daemon-tethertest/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/bob/",
+  "data_folder_name": "weird name",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/bob/.grok/agent-host-daemon-weird_name",
+  "address": "/Users/bob/.grok/agent-host-daemon-weird_name/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/home/a b/./c",
+  "data_folder_name": null,
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/home/a b/c/.grok/agent-host-daemon",
+  "address": "/home/a b/c/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/home/a b/./c",
+  "data_folder_name": ".cursor",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/home/a b/c/.grok/agent-host-daemon",
+  "address": "/home/a b/c/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/home/a b/./c",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/home/a b/c/.grok/agent-host-daemon-tethertest",
+  "address": "/home/a b/c/.grok/agent-host-daemon-tethertest/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/home/a b/./c",
+  "data_folder_name": "weird name",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/home/a b/c/.grok/agent-host-daemon-weird_name",
+  "address": "/home/a b/c/.grok/agent-host-daemon-weird_name/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/x/../y",
+  "data_folder_name": null,
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/y/.grok/agent-host-daemon",
+  "address": "/Users/y/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/x/../y",
+  "data_folder_name": ".cursor",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/y/.grok/agent-host-daemon",
+  "address": "/Users/y/.grok/agent-host-daemon/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/x/../y",
+  "data_folder_name": ".cursor-tethertest",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/y/.grok/agent-host-daemon-tethertest",
+  "address": "/Users/y/.grok/agent-host-daemon-tethertest/daemon.sock"
+ },
+ {
+  "goos": "darwin",
+  "home": "/Users/x/../y",
+  "data_folder_name": "weird name",
+  "user": "",
+  "prefix": "grok-build-desktop",
+  "hash_len": 12,
+  "root": "/Users/y/.grok/agent-host-daemon-weird_name",
+  "address": "/Users/y/.grok/agent-host-daemon-weird_name/daemon.sock"
+ }
+]

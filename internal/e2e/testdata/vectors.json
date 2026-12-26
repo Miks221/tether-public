@@ -1,0 +1,357 @@
+{
+  "about": "tether end-to-end session (design D3) for fixed seeds; written by go test ./internal/e2e -run TestE2EVectors -update",
+  "request": {
+    "device_public_key": "e8aeee67c6a5c385f3f2133e8b3a7b36b64848fd2b4da40dc428e7c98e193a45",
+    "request": {
+      "kind": "req",
+      "v": 2,
+      "node": "dev_ZRU6TCGVRWQFAHQNTS7OUVFY",
+      "id": "r-vector-1",
+      "ts": 1800000000000,
+      "nonce": "vector-nonce-0123456789abcdef",
+      "device": "dev_ROLSHCZ2MWAF7URTAHIKA3R5",
+      "action": "conversation.send",
+      "args": {
+        "id": "c1",
+        "text": "继续 \u003cb\u003e\u0026amp;\u003c/b\u003e \u2028 😀",
+        "n": [
+          1,
+          2.5,
+          -3
+        ]
+      },
+      "sig": "tkcv+zHMsZTzC9GxIgdZSO/sSFsYFVwNBeQ9p/YBNwBko8RpKrRY1PLAroDmnLzSkxGUa1A9HpSU31YeH8gDAA=="
+    },
+    "signing_bytes": "7465746865722d7265712d76320a6465765f5a52553654434756525751464148514e5453374f555646590a722d766563746f722d310a313830303030303030303030300a766563746f722d6e6f6e63652d303132333435363738396162636465660a6465765f524f4c5348435a324d574146375552544148494b413352350a636f6e766572736174696f6e2e73656e640a32373464623966376534643962303361383331346339376335323262653464303436653533373036323364343433613661376132353532373234376466383839"
+  },
+  "handshake": {
+    "mode": 0,
+    "node_seed": "269c990d3cf7f19f28211d1282a9a81dad4d466ef4bebfa8bbd8e3211f75791a",
+    "node_public_key": "05cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94",
+    "node_id": "dev_ZRU6TCGVRWQFAHQNTS7OUVFY",
+    "node_name": "laptop",
+    "device_seed": "a1a88d3344e2a47e90ef191ace25536977f951eb00b73429bb130d94f2aa34cf",
+    "device_public_key": "e8aeee67c6a5c385f3f2133e8b3a7b36b64848fd2b4da40dc428e7c98e193a45",
+    "device_id": "dev_ROLSHCZ2MWAF7URTAHIKA3R5",
+    "client_ephemeral_secret": "392ac635e512fb8ac987421c6134ba741a4c385fd6b247267aba39cb128bb10d",
+    "client_ephemeral_public": "a8986eaadfe0e06bc1cfa0cdf8188f915659bcd8802e44695628637a46c2257c",
+    "client_random": "69c527958db684c515463811e820ff84",
+    "node_ephemeral_secret": "40aafbd1063a3b3c1c658bb9848272ffce2d5fc8c356bef31b87ab65711ecc88",
+    "node_ephemeral_public": "352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0a",
+    "c1": "544532450100a8986eaadfe0e06bc1cfa0cdf8188f915659bcd8802e44695628637a46c2257c69c527958db684c515463811e820ff84",
+    "n1": "1c6465765f5a52553654434756525751464148514e5453374f5556465905cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0a9c2064e0d64e04e41259a9f15b897a426b859aaf1c2f2453930ad568f92e347a87421b2a3f3348781aab787cd14ec40d895fb06d900792a6f8673386c17c8602",
+    "h1": "4368e643a35b59dc01b11cde031c54833f0ad4d88183a5402bdf977f944b7c3a",
+    "shared_secret": "5fb6b3b0dab660b65c92f00d285612f513076bb8476f2217570082be978abc11",
+    "h2": "d14c6f2111f6128651157e1b607ce9cfa41e4681d366c0be9f9987d14ad6dfb1",
+    "keys": "af9c45b32a2c47565f0f92355fbaa85b23cc5fa3d20a3dbf99c7fa20149349bc6cabdc2257466f21fa212e06c15432764c56c8ff4d791b3c18019f66fed0e173",
+    "c2_plaintext": "{\"device\":\"dev_ROLSHCZ2MWAF7URTAHIKA3R5\",\"sig\":\"sj1hS1mTyiQRgkcmxexFrvSA0xQKxmseYkwvZbA5KYgG6S1T/PYvuiAdDfJnFfzuPxMobW7Rpk7qSZvuHqAPAw==\"}",
+    "c2": "51bb7d6b7103f55b2f9e25f9c13d9a63e0629d78df6f1ccaf0c18387dc57d3b2afe18d3007cd347c7a45a06d629ea0193b8eae5e9f77417d246fb0abc0b9cf8a4bfa319566b38e89dc2114c06bd650b8ebe9e8b815168ef3e6d7b9144179d3e3801a5ae0a40b8d83a83aa60ff56e030f0138ce06773857de9590e3bcdbc29d89a039cbb8b49adab36c769350cc0b4c0540f8054164a364d585ce",
+    "n2_plaintext": "{\"ok\":true,\"node\":\"dev_ZRU6TCGVRWQFAHQNTS7OUVFY\",\"name\":\"laptop\"}",
+    "n2": "cfdd5e2b394415cea9795b4ab2793cff32237961a7e09eae430e9d5bdbf95772b05da09f6310470bc5900f7b2dd37a4633e2cbc1beebdde1d9d5dfe9eb868df67d61dc1dc2efd10631070c3d7b9c17974f",
+    "frames": [
+      {
+        "direction": 1,
+        "counter": 0,
+        "plaintext": "{\"device\":\"dev_ROLSHCZ2MWAF7URTAHIKA3R5\",\"sig\":\"sj1hS1mTyiQRgkcmxexFrvSA0xQKxmseYkwvZbA5KYgG6S1T/PYvuiAdDfJnFfzuPxMobW7Rpk7qSZvuHqAPAw==\"}",
+        "frame": "51bb7d6b7103f55b2f9e25f9c13d9a63e0629d78df6f1ccaf0c18387dc57d3b2afe18d3007cd347c7a45a06d629ea0193b8eae5e9f77417d246fb0abc0b9cf8a4bfa319566b38e89dc2114c06bd650b8ebe9e8b815168ef3e6d7b9144179d3e3801a5ae0a40b8d83a83aa60ff56e030f0138ce06773857de9590e3bcdbc29d89a039cbb8b49adab36c769350cc0b4c0540f8054164a364d585ce"
+      },
+      {
+        "direction": 1,
+        "counter": 1,
+        "plaintext": "{\"kind\":\"hello\",\"versions\":[2],\"device\":\"dev_ROLSHCZ2MWAF7URTAHIKA3R5\",\"software\":\"tether/web\"}",
+        "frame": "5685fa81337dab4b179bd90fe094d501b9ad478c2990313adda58ffe78c187ce8566f7d8cbe5a8d9aa33625806c8c43fc5659ba48feef571cae855520bbf12296c66b7b6515354f7d2ae23b78c3ee0b87bb112c5be9537549b5a3546f1b1356e6d78f28a76875ff5ea1314c5874b26"
+      },
+      {
+        "direction": 2,
+        "counter": 0,
+        "plaintext": "{\"ok\":true,\"node\":\"dev_ZRU6TCGVRWQFAHQNTS7OUVFY\",\"name\":\"laptop\"}",
+        "frame": "cfdd5e2b394415cea9795b4ab2793cff32237961a7e09eae430e9d5bdbf95772b05da09f6310470bc5900f7b2dd37a4633e2cbc1beebdde1d9d5dfe9eb868df67d61dc1dc2efd10631070c3d7b9c17974f"
+      },
+      {
+        "direction": 2,
+        "counter": 1,
+        "plaintext": "{\"kind\":\"hello\",\"versions\":[2],\"node\":\"dev_ZRU6TCGVRWQFAHQNTS7OUVFY\",\"software\":\"tether/test\"}",
+        "frame": "7426042958e9f16ca0568ae6872ef70d9fbabe56a0468874ceb959230ce0d0a6ff063b74cec391a677ea07ea38cd79d7eb8dbb96bc7896154764c284eaf065eb509553ffece4a6dbd8df26624c34d415205b144e00c521fe7262ed65d211b05d503d590ebcf6c6a516a8974db6c5"
+      }
+    ]
+  },
+  "negative": {
+    "low_order_points": [
+      "0000000000000000000000000000000000000000000000000000000000000000",
+      "0100000000000000000000000000000000000000000000000000000000000000",
+      "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800",
+      "5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157",
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "0000000000000000000000000000000000000000000000000000000000000080",
+      "0100000000000000000000000000000000000000000000000000000000000080"
+    ],
+    "node_hellos": [
+      {
+        "name": "signature with S + L",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f5556465905cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0a9c2064e0d64e04e41259a9f15b897a426b859aaf1c2f2453930ad568f92e347a7416118759965ad0f047701fb048a322895fb06d900792a6f8673386c17c8612"
+      },
+      {
+        "name": "node key swapped",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f555646595ba31731a88f3712f8df555dba2f773ff462288b290e5e2bb9b5e58ea92c7118352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0a9c2064e0d64e04e41259a9f15b897a426b859aaf1c2f2453930ad568f92e347a87421b2a3f3348781aab787cd14ec40d895fb06d900792a6f8673386c17c8602"
+      },
+      {
+        "name": "another node",
+        "n1": "1c6465765f53444a33454e454e355457354e4346424d544c455537454c5ba31731a88f3712f8df555dba2f773ff462288b290e5e2bb9b5e58ea92c7118de2de638763b691299fbcb63bcb1694a8b29ad0577778f068d120b789d3a38746f229ba7fe7069e6d1d08a21776bce81634934e4872d8601b72fb8b0424e9f15bb690f5c74ce1b2910e324b156f4057f61180b3830288627c7f337ae2730d202"
+      },
+      {
+        "name": "the node's id with another key",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f555646595ba31731a88f3712f8df555dba2f773ff462288b290e5e2bb9b5e58ea92c7118de2de638763b691299fbcb63bcb1694a8b29ad0577778f068d120b789d3a3874204a1f0cf629615baeb296f03dba0bc9eda51a20ba1794440ec4de96335bb69a4a8de6cb616a59aa73244dc83d9f7ac187cb7d632801b84fd979849902496401"
+      },
+      {
+        "name": "the node's id and key signed by another key",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f5556465905cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0ac9f4d1d9b6e91770af4740988613ead0d723eb07338bb47dcd39e954d8e7496d85e42e67ee03a84643cfffb54a13da8f95d965333cb0c11fa593220ca922c404"
+      },
+      {
+        "name": "signed without the prefix",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f5556465905cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0a0427d84b6e458444785afd849f66bd18fdb022a75fc30a1b37fb593e498836e46c473ee564001d60fe561b30561d1aaaedb3dc36559a4007c10ef4dfd81dae0a"
+      },
+      {
+        "name": "low-order ephemeral key",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f5556465905cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d940000000000000000000000000000000000000000000000000000000000000000cfa49647abe4ce8442241cb161fbceebc94b1238f26f53d139b643aca577e63d5ce178460a4381086be821907a8f0a4c96ea18e97343a0cddf1507fe0f5d5d08"
+      },
+      {
+        "name": "one byte short",
+        "n1": "1c6465765f5a52553654434756525751464148514e5453374f5556465905cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94352935f372a157f92f134ffc4970d9eab966ad33600e5c2dc511df21e26dea0a9c2064e0d64e04e41259a9f15b897a426b859aaf1c2f2453930ad568f92e347a87421b2a3f3348781aab787cd14ec40d895fb06d900792a6f8673386c17c86"
+      }
+    ],
+    "frames": [
+      {
+        "name": "additional data changed",
+        "direction": 1,
+        "counter": 0,
+        "frame": "51bb7d6b7103f55b2f9e25f9c13d9a63e0629d78df6f1ccaf0c18387dc57d3b2afe18d3007cd347c7a45a06d629ea0193b8eae5e9f77417d246fb0abc0b9cf8a4bfa319566b38e89dc2114c06bd650b8ebe9e8b815168ef3e6d7b9144179d3e3801a5ae0a40b8d83a83aa60ff56e030f0138ce06773857de9590e3bcdbc29d89a039cbb8b49adab36c762fd28c944078b714bde5500776539ec3"
+      },
+      {
+        "name": "direction byte changed",
+        "direction": 1,
+        "counter": 0,
+        "frame": "51bb7d6b7103f55b2f9e25f9c13d9a63e0629d78df6f1ccaf0c18387dc57d3b2afe18d3007cd347c7a45a06d629ea0193b8eae5e9f77417d246fb0abc0b9cf8a4bfa319566b38e89dc2114c06bd650b8ebe9e8b815168ef3e6d7b9144179d3e3801a5ae0a40b8d83a83aa60ff56e030f0138ce06773857de9590e3bcdbc29d89a039cbb8b49adab36c769b364e4bd3093d0fe9f9c097c0c703d5"
+      },
+      {
+        "name": "the node's frame reflected",
+        "direction": 1,
+        "counter": 0,
+        "frame": "cfdd5e2b394415cea9795b4ab2793cff32237961a7e09eae430e9d5bdbf95772b05da09f6310470bc5900f7b2dd37a4633e2cbc1beebdde1d9d5dfe9eb868df67d61dc1dc2efd10631070c3d7b9c17974f"
+      },
+      {
+        "name": "counter ahead",
+        "direction": 1,
+        "counter": 0,
+        "frame": "5685fa81337dab4b179bd90fe094d501b9ad478c2990313adda58ffe78c187ce8566f7d8cbe5a8d9aa33625806c8c43fc5659ba48feef571cae855520bbf12296c66b7b6515354f7d2ae23b78c3ee0b87bb112c5be9537549b5a3546f1b1356e6d78f28a76875ff5ea1314c5874b26"
+      },
+      {
+        "name": "counter behind",
+        "direction": 2,
+        "counter": 1,
+        "frame": "cfdd5e2b394415cea9795b4ab2793cff32237961a7e09eae430e9d5bdbf95772b05da09f6310470bc5900f7b2dd37a4633e2cbc1beebdde1d9d5dfe9eb868df67d61dc1dc2efd10631070c3d7b9c17974f"
+      },
+      {
+        "name": "a bit flipped",
+        "direction": 2,
+        "counter": 0,
+        "frame": "cfdd5e2b394415cea9795b4ab2793cff32237961a7e09eae430e9d5bdbf95772b05da09f6310470bc5900f7b2dd37a4633e2cbc1beebdde1d9d5dfe9eb868df67d61dc1dc2efd10631070c3d7b9c17974e"
+      },
+      {
+        "name": "a byte short",
+        "direction": 2,
+        "counter": 0,
+        "frame": "cfdd5e2b394415cea9795b4ab2793cff32237961a7e09eae430e9d5bdbf95772b05da09f6310470bc5900f7b2dd37a4633e2cbc1beebdde1d9d5dfe9eb868df67d61dc1dc2efd10631070c3d7b9c1797"
+      },
+      {
+        "name": "15 bytes",
+        "direction": 1,
+        "counter": 0,
+        "frame": "51bb7d6b7103f55b2f9e25f9c13d9a"
+      },
+      {
+        "name": "empty",
+        "direction": 1,
+        "counter": 0,
+        "frame": ""
+      }
+    ]
+  },
+  "pairing": {
+    "proofs": [
+      {
+        "secret": "f34a4d34f3f0c5bce6a049c602e6c5a6",
+        "h2": "d14c6f2111f6128651157e1b607ce9cfa41e4681d366c0be9f9987d14ad6dfb1",
+        "device_public_key": "e8aeee67c6a5c385f3f2133e8b3a7b36b64848fd2b4da40dc428e7c98e193a45",
+        "proof": "22fa7d9e7632768685e3236b504c4a45b3a7bd3f2121acfa7a34f67534209996"
+      },
+      {
+        "secret": "14c91073d4d5d73e00e0ef5c96dc4eb4",
+        "h2": "64b246480ccb4e7c5dc6443d8bf9a5e579ad961bd9a91c46cf96c16c8fb7194c",
+        "device_public_key": "e8aeee67c6a5c385f3f2133e8b3a7b36b64848fd2b4da40dc428e7c98e193a45",
+        "proof": "a28b7e1bf73dd6182d892a1e825d98e5a52b97ed0e3af31d5d732958442b5283"
+      }
+    ],
+    "links": [
+      {
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ",
+        "host": "relay.example.com",
+        "node_id": "dev_ZRU6TCGVRWQFAHQNTS7OUVFY",
+        "node_public_key": "05cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94",
+        "secret": "f34a4d34f3f0c5bce6a049c602e6c5a6",
+        "expiry": 1800000300,
+        "name": "laptop",
+        "fingerprint": "ZRU6-TCGV-RWQF-AHQN"
+      },
+      {
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1NESjNFTkVONVRXNU5DRkJNVExFVTdFTCIsImsiOiJXNk1YTWFpUE54TDQzMVZkdWk5M1AvUmlLSXNwRGw0cnViWGxqcWtzY1JnPSIsInMiOiJGTWtRYzlUVjF6NEE0TzljbHR4T3RBIiwiZSI6MTgwMDAwMDM2MCwibm0iOiLkuabmiL_nmoTnlLXohJEgwrcgMiJ9",
+        "host": "relay.example.com",
+        "node_id": "dev_SDJ3ENEN5TW5NCFBMTLEU7EL",
+        "node_public_key": "5ba31731a88f3712f8df555dba2f773ff462288b290e5e2bb9b5e58ea92c7118",
+        "secret": "14c91073d4d5d73e00e0ef5c96dc4eb4",
+        "expiry": 1800000360,
+        "name": "书房的电脑 · 2",
+        "fingerprint": "SDJ3-ENEN-5TW5-NCFB"
+      }
+    ],
+    "bad_links": [
+      {
+        "name": "http",
+        "link": "http://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "a port",
+        "link": "https://relay.example.com:8443/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "user info",
+        "link": "https://u@relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "a path",
+        "link": "https://relay.example.com/app/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "a query",
+        "link": "https://relay.example.com/?x=1#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "no pairing",
+        "link": "https://relay.example.com/#eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "not base64url",
+        "link": "https://relay.example.com/#pair=***"
+      },
+      {
+        "name": "not JSON",
+        "link": "https://relay.example.com/#pair=bGFwdG9w"
+      },
+      {
+        "name": "the id of another key",
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1NESjNFTkVONVRXNU5DRkJNVExFVTdFTCIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "a secret of 15 bytes",
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRiIsImUiOjE4MDAwMDAzMDAsIm5tIjoibGFwdG9wIn0"
+      },
+      {
+        "name": "no expiry",
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "no name",
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiIifQ"
+      },
+      {
+        "name": "a control character in the name",
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXBcdTAwMDd0b3AifQ"
+      },
+      {
+        "name": "a name of 65 characters",
+        "link": "https://relay.example.com/#pair=eyJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsInMiOiI4MHBOTlBQd3hiem1vRW5HQXViRnBnIiwiZSI6MTgwMDAwMDMwMCwibm0iOiLlkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI3lkI0ifQ"
+      }
+    ]
+  },
+  "share": {
+    "proofs": [
+      {
+        "share": "sharevec000001",
+        "secret": "3fb34b00dcb0cff2ce6bb4463e8cc121",
+        "h2": "d14c6f2111f6128651157e1b607ce9cfa41e4681d366c0be9f9987d14ad6dfb1",
+        "device_public_key": "e8aeee67c6a5c385f3f2133e8b3a7b36b64848fd2b4da40dc428e7c98e193a45",
+        "proof": "sh1.eyJpIjoic2hhcmV2ZWMwMDAwMDEiLCJtIjoiSFJkYzdsenNHNGpwM2xpWGZMQ2gwUEljRDBoa0QrUGJldHdFSnlpSVVabz0ifQ"
+      },
+      {
+        "share": "sharevec000002",
+        "secret": "ef7ccaef5b9f135165ac64cf0c5210bb",
+        "h2": "64b246480ccb4e7c5dc6443d8bf9a5e579ad961bd9a91c46cf96c16c8fb7194c",
+        "device_public_key": "e8aeee67c6a5c385f3f2133e8b3a7b36b64848fd2b4da40dc428e7c98e193a45",
+        "proof": "sh1.eyJpIjoic2hhcmV2ZWMwMDAwMDIiLCJtIjoid0tyUDFoYlhvNVozcnVhSUhobEhhZXk1d2JRdDc0cHdSKzNXc1RROHF4OD0ifQ"
+      }
+    ],
+    "links": [
+      {
+        "link": "https://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ",
+        "host": "relay.example.com",
+        "node_id": "dev_ZRU6TCGVRWQFAHQNTS7OUVFY",
+        "node_public_key": "05cc7ecc52173673c5f1874a9869515e69bd3d51cec4af5c878f2a15da0e3d94",
+        "share": "sharevec000001",
+        "secret": "3fb34b00dcb0cff2ce6bb4463e8cc121",
+        "expiry": 1800000300,
+        "name": "laptop",
+        "fingerprint": "ZRU6-TCGV-RWQF-AHQN"
+      },
+      {
+        "link": "https://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1NESjNFTkVONVRXNU5DRkJNVExFVTdFTCIsImsiOiJXNk1YTWFpUE54TDQzMVZkdWk5M1AvUmlLSXNwRGw0cnViWGxqcWtzY1JnPSIsImkiOiJzaGFyZXZlYzAwMDAwMiIsInMiOiI3M3pLNzF1ZkUxRmxyR1RQREZJUXV3IiwiZSI6MCwibm0iOiLkuabmiL_nmoTnlLXohJEgwrcgMiJ9",
+        "host": "relay.example.com",
+        "node_id": "dev_SDJ3ENEN5TW5NCFBMTLEU7EL",
+        "node_public_key": "5ba31731a88f3712f8df555dba2f773ff462288b290e5e2bb9b5e58ea92c7118",
+        "share": "sharevec000002",
+        "secret": "ef7ccaef5b9f135165ac64cf0c5210bb",
+        "expiry": 0,
+        "name": "书房的电脑 · 2",
+        "fingerprint": "SDJ3-ENEN-5TW5-NCFB"
+      }
+    ],
+    "bad_links": [
+      {
+        "name": "http",
+        "link": "http://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "a port",
+        "link": "https://relay.example.com:8443/#share=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "no share",
+        "link": "https://relay.example.com/#eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "pairing fragment",
+        "link": "https://relay.example.com/#pair=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "not base64url",
+        "link": "https://relay.example.com/#share=***"
+      },
+      {
+        "name": "the id of another key",
+        "link": "https://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1NESjNFTkVONVRXNU5DRkJNVExFVTdFTCIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "a secret of 15 bytes",
+        "link": "https://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QiIsImUiOjE4MDAwMDAzMDAsIm5tIjoibGFwdG9wIn0"
+      },
+      {
+        "name": "expired",
+        "link": "https://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MSwibm0iOiJsYXB0b3AifQ"
+      },
+      {
+        "name": "no name",
+        "link": "https://relay.example.com/#share=eyJ2IjoxLCJuIjoiZGV2X1pSVTZUQ0dWUldRRkFIUU5UUzdPVVZGWSIsImsiOiJCY3grekZJWE5uUEY4WWRLbUdsUlhtbTlQVkhPeEs5Y2g0OHFGZG9PUFpRPSIsImkiOiJzaGFyZXZlYzAwMDAwMSIsInMiOiJQN05MQU55d3pfTE9hN1JHUG96QklRIiwiZSI6MTgwMDAwMDMwMCwibm0iOiIifQ"
+      }
+    ]
+  }
+}

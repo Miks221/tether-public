@@ -1,0 +1,63 @@
+@font-face {
+  font-family:"Tone Sans";
+  src:url("./vendor/tone-1.2.0/latin/inter-variable.woff2?v=@@v@@") format("woff2");
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Sans";
+  src:url("./vendor/tone-1.2.0/latin/inter-variable-italic.woff2?v=@@v@@") format("woff2");
+  font-style:italic;
+  font-weight:100 900;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Display";
+  src:url("./vendor/tone-1.2.0/latin/instrument-sans-latin.woff2?v=@@v@@") format("woff2");
+  font-style:normal;
+  font-weight:400 700;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Display";
+  src:url("./vendor/tone-1.2.0/latin/instrument-sans-latin-italic.woff2?v=@@v@@") format("woff2");
+  font-style:italic;
+  font-weight:400 700;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Mono";
+  src:url("./vendor/tone-1.2.0/mono/ibm-plex-mono-400.woff2?v=@@v@@") format("woff2");
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Mono";
+  src:url("./vendor/tone-1.2.0/mono/ibm-plex-mono-500.woff2?v=@@v@@") format("woff2");
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Mono";
+  src:url("./vendor/tone-1.2.0/mono/ibm-plex-mono-600.woff2?v=@@v@@") format("woff2");
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Tone Mono";
+  src:url("./vendor/tone-1.2.0/mono/ibm-plex-mono-400-italic.woff2?v=@@v@@") format("woff2");
+  font-style:italic;
+  font-weight:400;
+  font-display:swap;
+}
+@layer tether-tone {
+  :root[data-ui=tone] {
+    --tone-font-sans:"Tone Sans",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei UI",sans-serif;
+    --tone-font-display:"Tone Display","Tone Sans",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei UI",sans-serif;
+    --tone-font-mono:"Tone Mono",ui-monospace,"SFMono-Regular",Consolas,"PingFang SC","Microsoft YaHei UI",monospace;
+  }
+}

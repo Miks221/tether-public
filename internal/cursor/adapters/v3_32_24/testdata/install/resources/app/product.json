@@ -1,0 +1,16 @@
+{
+	"nameShort": "Cursor",
+	"nameLong": "Cursor",
+	"version": "3.32.24",
+	"darwinAppBundleName": "Grok Build",
+	"darwinBundleIdentifier": "com.todesktop.230313mzl4w4u92",
+	"checksums": {
+		"vs/base/parts/sandbox/electron-sandbox/preload.js": "dhmtZvcJvIKeYmqFxkniijGOqDZD0yOblldPESiMu08",
+		"vs/workbench/workbench.desktop.main.js": "gZERGjPsBwkIvsbmDE63Xhk8VaFBeSzIeO/1+CBCiag",
+		"vs/workbench/workbench.desktop.main.css": "di6R+yvDR1q3dCSDUQGQYzP40cfzPkjis/oX8p2PBrg",
+		"vs/workbench/api/node/extensionHostProcess.js": "5LdJFjBcV8YvwEkVGt6nEZAkuAo6P8CcQGEO+pl+xHs",
+		"vs/code/electron-sandbox/workbench/workbench.html": "zA2ZaFkvZGsaquujjZXnV6AD35NcBdnfJ8omvaIriwI",
+		"vs/code/electron-sandbox/workbench/workbench.js": "V/qIzBLCrPSfE2B93LMCoHggeePtnFiLRNkN6k1gMj8"
+	},
+	"commit": "35373c21b6adbc9abeeaff77fdc78e2c008ba8a0"
+}

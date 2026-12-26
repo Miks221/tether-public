@@ -1,0 +1,2765 @@
+{
+  "about": "Shared cases for the Go resolver and the phone module. A case applies only when the first word of the first line (or the next word, when that word is approve) is a shortcode and the catalog has one choosable row for that family and version that offers the named effort and the fast bit.",
+  "catalogs": {
+    "main": [
+      {
+        "id": "grok-4.7",
+        "display": "Grok 4.7",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default_effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "default_fast": true
+      },
+      {
+        "id": "grok-4.6",
+        "display": "Grok 4.6",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": true
+      },
+      {
+        "id": "claude-opus-5-5",
+        "display": "Claude Opus 5.5",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "claude-opus-5",
+        "display": "Claude Opus 5",
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "claude-opus-4-8",
+        "display": "Claude Opus 4.8",
+        "efforts": [
+          "max"
+        ],
+        "default_effort": "max",
+        "effort_param": "effort",
+        "fast": false,
+        "max_only": true
+      },
+      {
+        "id": "claude-fable-5-2",
+        "display": "Claude Fable 5.2",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "claude-sonnet-4-5",
+        "display": "Claude Sonnet 4.5",
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default_effort": "medium",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "claude-sonnet-4",
+        "display": "Claude Sonnet 4",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false,
+        "hidden": true
+      },
+      {
+        "id": "claude-haiku-4-5",
+        "display": "Claude Haiku 4.5",
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-4-neon",
+        "display": "Gemini 4 Neon",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-4-carbon",
+        "display": "Gemini 4 Carbon",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-4-argon",
+        "display": "Gemini 4 Argon",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "display": "Gemini 4 Hydrogen",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-2-flash",
+        "display": "Gemini 2 Flash",
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": true
+      },
+      {
+        "id": "gemini-2.5-flash",
+        "display": "Gemini 2.5 Flash",
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "default_effort": "low",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-2.5-flash-lite",
+        "display": "Gemini 2.5 Flash Lite",
+        "efforts": [
+          "low"
+        ],
+        "default_effort": "low",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gemini-3.1-pro",
+        "display": "Gemini 3.1 Pro",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gpt-6-astra",
+        "display": "GPT-6 Astra",
+        "fast": true
+      },
+      {
+        "id": "gpt-6.2-astra",
+        "display": "GPT-6.2 Astra",
+        "fast": true
+      },
+      {
+        "id": "gpt-6-sol",
+        "display": "GPT-6 Sol",
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default_effort": "medium",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gpt-6.1-sol",
+        "display": "GPT-6.1 Sol",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gpt-6-luna",
+        "display": "GPT-6 Luna"
+      },
+      {
+        "id": "gpt-6.1-terra",
+        "display": "GPT-6.1 Terra",
+        "fast": true
+      },
+      {
+        "id": "gpt-5.3-codex",
+        "display": "GPT-5.3 Codex"
+      },
+      {
+        "id": "gpt-5.4-mini",
+        "display": "GPT-5.4 mini",
+        "efforts": [
+          "low",
+          "medium"
+        ],
+        "default_effort": "low",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gpt-5.4-nano",
+        "display": "GPT-5.4 nano"
+      },
+      {
+        "id": "gpt-5.1",
+        "display": "GPT-5.1",
+        "efforts": [
+          "medium",
+          "high"
+        ],
+        "default_effort": "medium",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "gpt-5.2",
+        "display": "GPT-5.2",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false,
+        "needs_confirmation": true
+      },
+      {
+        "id": "composer-2.5",
+        "display": "Composer 2.5"
+      },
+      {
+        "id": "auto-smart",
+        "display": "Auto"
+      },
+      {
+        "id": "muse-wonder-1.0",
+        "display": "Muse Wonder 1.0"
+      },
+      {
+        "id": "muse-spark-1.3",
+        "display": "Muse Spark 1.3"
+      },
+      {
+        "id": "deepseek-v3",
+        "display": "DeepSeek V3",
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "deepseek-v3-pro",
+        "display": "DeepSeek V3 Pro",
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      },
+      {
+        "id": "kimi-k3",
+        "display": "Kimi K3"
+      },
+      {
+        "id": "kimi-k2.7-code",
+        "display": "Kimi K2.7 Code"
+      },
+      {
+        "id": "glm-5.2",
+        "display": "GLM-5.2"
+      },
+      {
+        "id": "glm-5p3",
+        "display": "GLM-5p3"
+      },
+      {
+        "id": "minimax-m2",
+        "display": "MiniMax M2"
+      },
+      {
+        "id": "qwen-2.5",
+        "display": "Qwen 2.5"
+      }
+    ],
+    "empty": [],
+    "fablefast": [
+      {
+        "id": "claude-fable-5-2",
+        "display": "Claude Fable 5.2",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": true
+      }
+    ],
+    "ambig": [
+      {
+        "id": "grok-4.7",
+        "display": "Grok 4.7",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default_effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": true
+      },
+      {
+        "id": "cursor-grok-4.7",
+        "display": "Cursor Grok 4.7",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default_effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": true
+      }
+    ],
+    "composite": [
+      {
+        "id": "grok-4.7-xhigh",
+        "display": "Grok 4.7",
+        "efforts": [
+          "xhigh"
+        ],
+        "default_effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true
+      }
+    ],
+    "display": [
+      {
+        "id": "custom-opus",
+        "display": "Claude Opus 5.5",
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "effort",
+        "fast": false
+      }
+    ],
+    "collision": [
+      {
+        "id": "muse-wonder-1.0",
+        "display": "Muse Wonder 1.0"
+      },
+      {
+        "id": "muse-wonder-10",
+        "display": "Muse Wonder 10"
+      }
+    ],
+    "raw": [
+      {
+        "id": "grok-4.7",
+        "efforts_non_max": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default_effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast_non_max": true,
+        "default_fast": true
+      }
+    ],
+    "picker": [
+      {
+        "id": "grok-4.7",
+        "label": "Grok 4.7",
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "defaultEffort": "high",
+        "effortParam": "reasoning_effort",
+        "fast": true
+      }
+    ],
+    "noparam": [
+      {
+        "id": "grok-4.7",
+        "display": "Grok 4.7",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "fast": false
+      }
+    ],
+    "baddefault": [
+      {
+        "id": "grok-4.7",
+        "display": "Grok 4.7",
+        "efforts": [
+          "low",
+          "high"
+        ],
+        "default_effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true
+      }
+    ],
+    "idwins": [
+      {
+        "id": "grok-4.7",
+        "display": "Claude Opus 5.5",
+        "efforts": [
+          "high"
+        ],
+        "default_effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "h264",
+      "text": "h264 编码",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "h264 编码",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "mp4",
+      "text": "mp4",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "mp4",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "v2",
+      "text": "v2",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "v2",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "x86",
+      "text": "x86 box",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "x86 box",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "ok",
+      "text": "ok",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "ok",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "approve-alone",
+      "text": "approve",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "approve",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "light",
+      "text": "light",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "light",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "full",
+      "text": "full",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "full",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "solo",
+      "text": "solo",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "solo",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "no-digit",
+      "text": "hello",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "hello",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "uppercase",
+      "text": "G47xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "G47xhf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "bad-tail",
+      "text": "g47xyz hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "g47xyz hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "dotted",
+      "text": "g4.7xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "g4.7xhf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "second-line",
+      "text": "hello\ng47xhf there",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "hello\ng47xhf there",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "approve-next-line",
+      "text": "approve\ng47xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "approve\ng47xhf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "comma",
+      "text": "g47xhf, hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "g47xhf, hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "approved",
+      "text": "approved g47xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "approved g47xhf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "blank-first-line",
+      "text": "   \n g47xhf",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "   \n g47xhf",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "spaces",
+      "text": "   ",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "   ",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "later-word",
+      "text": "please g47xhf",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "please g47xhf",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "composer",
+      "text": "composer",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "composer",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": null
+      }
+    },
+    {
+      "name": "grok-xhigh-fast",
+      "text": "g47xhf 看下日志",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "看下日志",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "grok-xhigh",
+      "text": "g47xh hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47xh",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "grok-default",
+      "text": "g47 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "grok-fast-default",
+      "text": "g47f hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47f",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "grok-46-param",
+      "text": "g46 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.6",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": false,
+        "code": {
+          "token": "g46",
+          "family": "g",
+          "version": "46",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-default",
+      "text": "o55 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "o55",
+          "family": "o",
+          "version": "55",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-high",
+      "text": "o55h hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-opus-5-5",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "o55h",
+          "family": "o",
+          "version": "55",
+          "effort": "high",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-5-not-55",
+      "text": "o5 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-opus-5",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "o5",
+          "family": "o",
+          "version": "5",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-medium",
+      "text": "o55m hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "o55m",
+          "family": "o",
+          "version": "55",
+          "effort": "medium",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-minimal-missing",
+      "text": "o55min hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "o55min hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "o55min",
+          "family": "o",
+          "version": "55",
+          "effort": "minimal",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-max",
+      "text": "o55max hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-opus-5-5",
+        "effort": "max",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "o55max",
+          "family": "o",
+          "version": "55",
+          "effort": "max",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-fast-missing",
+      "text": "o55hf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "o55hf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "o55hf",
+          "family": "o",
+          "version": "55",
+          "effort": "high",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "neon-xhigh",
+      "text": "n4xh hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-4-neon",
+        "effort": "xhigh",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "n4xh",
+          "family": "n",
+          "version": "4",
+          "effort": "xhigh",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "fable-default",
+      "text": "f52 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-fable-5-2",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "f52",
+          "family": "f",
+          "version": "52",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "fable-max",
+      "text": "f52max hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-fable-5-2",
+        "effort": "max",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "f52max",
+          "family": "f",
+          "version": "52",
+          "effort": "max",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "fable-fast-missing",
+      "text": "f52maxf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "f52maxf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "f52maxf",
+          "family": "f",
+          "version": "52",
+          "effort": "max",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "astra-6",
+      "text": "a6 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6-astra",
+        "effort": "",
+        "effort_param": "",
+        "fast": false,
+        "code": {
+          "token": "a6",
+          "family": "a",
+          "version": "6",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "astra-62",
+      "text": "a62 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6.2-astra",
+        "effort": "",
+        "effort_param": "",
+        "fast": false,
+        "code": {
+          "token": "a62",
+          "family": "a",
+          "version": "62",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "astra-effort-missing",
+      "text": "a6h hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "a6h hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "a6h",
+          "family": "a",
+          "version": "6",
+          "effort": "high",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "astra-fast",
+      "text": "a6f hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6-astra",
+        "effort": "",
+        "effort_param": "",
+        "fast": true,
+        "code": {
+          "token": "a6f",
+          "family": "a",
+          "version": "6",
+          "effort": "",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "sonnet-3-missing",
+      "text": "s3 bucket",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "s3 bucket",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "s3",
+          "family": "s",
+          "version": "3",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "sonnet-45",
+      "text": "s45 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-sonnet-4-5",
+        "effort": "medium",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "s45",
+          "family": "s",
+          "version": "45",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "sonnet-hidden",
+      "text": "s4 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "s4 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "s4",
+          "family": "s",
+          "version": "4",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "approve-keeps-word",
+      "text": "approve g47xhf send it",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "approve send it",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "approve-chinese",
+      "text": "approve g47xhf 发给他",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "approve 发给他",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "code-then-approve",
+      "text": "g47xhf approve",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "approve",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "newline-body",
+      "text": "g47xhf\nbody",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "body",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "leading-spaces",
+      "text": "  g47xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "  hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "code-alone",
+      "text": "g47xhf",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "code-alone-indent",
+      "text": "  g47xhf",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "  ",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "approve-case",
+      "text": "APPROVE g47xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "APPROVE hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "ultra-missing",
+      "text": "g47u hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "g47u hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47u",
+          "family": "g",
+          "version": "47",
+          "effort": "ultra",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "grok-max-missing",
+      "text": "g47max hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "g47max hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47max",
+          "family": "g",
+          "version": "47",
+          "effort": "max",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "keep-tail",
+      "text": "g47xhf hi\n\n  tail ",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi\n\n  tail ",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "flash-2-fast",
+      "text": "fl2f hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-2-flash",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": true,
+        "code": {
+          "token": "fl2f",
+          "family": "fl",
+          "version": "2",
+          "effort": "",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "flash-25",
+      "text": "fl25 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-2.5-flash",
+        "effort": "low",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "fl25",
+          "family": "fl",
+          "version": "25",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "flash-2-not-25",
+      "text": "fl2 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-2-flash",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": false,
+        "code": {
+          "token": "fl2",
+          "family": "fl",
+          "version": "2",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "fable-2-missing",
+      "text": "f2 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "f2 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "f2",
+          "family": "f",
+          "version": "2",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "sol-high",
+      "text": "sol6h hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6-sol",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "sol6h",
+          "family": "sol",
+          "version": "6",
+          "effort": "high",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "sol-default-not-61",
+      "text": "sol6 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6-sol",
+        "effort": "medium",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "sol6",
+          "family": "sol",
+          "version": "6",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "sol-61",
+      "text": "sol61 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6.1-sol",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "sol61",
+          "family": "sol",
+          "version": "61",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "approve-two-spaces",
+      "text": "approve  g47xhf hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "approve  hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "two-newlines",
+      "text": "g47xhf\n\nbody",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "body",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "crlf",
+      "text": "g47xhf\r\nbody",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "body",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "approve-code-only",
+      "text": "approve g47xhf",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "approve ",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "haiku",
+      "text": "hk45 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-haiku-4-5",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "hk45",
+          "family": "hk",
+          "version": "45",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "mini",
+      "text": "pm54 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-5.4-mini",
+        "effort": "low",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "pm54",
+          "family": "pm",
+          "version": "54",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "plain-gpt-54-missing",
+      "text": "p54 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "p54 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "p54",
+          "family": "p",
+          "version": "54",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "nano",
+      "text": "pn54 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-5.4-nano",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "pn54",
+          "family": "pn",
+          "version": "54",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "codex",
+      "text": "cx53 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-5.3-codex",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "cx53",
+          "family": "cx",
+          "version": "53",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "luna",
+      "text": "lu6 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6-luna",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "lu6",
+          "family": "lu",
+          "version": "6",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "terra-61",
+      "text": "t61 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-6.1-terra",
+        "effort": "",
+        "effort_param": "",
+        "fast": false,
+        "code": {
+          "token": "t61",
+          "family": "t",
+          "version": "61",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "terra-6-missing",
+      "text": "t6 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "t6 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "t6",
+          "family": "t",
+          "version": "6",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "carbon",
+      "text": "c4 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-4-carbon",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "c4",
+          "family": "c",
+          "version": "4",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "argon",
+      "text": "ar4 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-4-argon",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "ar4",
+          "family": "ar",
+          "version": "4",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "hydrogen",
+      "text": "hy4 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-4-hydrogen",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "hy4",
+          "family": "hy",
+          "version": "4",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "pro",
+      "text": "gp31 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gemini-3.1-pro",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "gp31",
+          "family": "gp",
+          "version": "31",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "wonder-10",
+      "text": "w10 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "muse-wonder-1.0",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "w10",
+          "family": "w",
+          "version": "10",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "wonder-1-missing",
+      "text": "w1 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "w1 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "w1",
+          "family": "w",
+          "version": "1",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "spark",
+      "text": "sp13 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "muse-spark-1.3",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "sp13",
+          "family": "sp",
+          "version": "13",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "kimi",
+      "text": "k3 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "kimi-k3",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "k3",
+          "family": "k",
+          "version": "3",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "kimi-code-suffix",
+      "text": "k27 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "k27 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "k27",
+          "family": "k",
+          "version": "27",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "glm",
+      "text": "glm52 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "glm-5.2",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "glm52",
+          "family": "glm",
+          "version": "52",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "glm-two-numbers",
+      "text": "glm5 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "glm5 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "glm5",
+          "family": "glm",
+          "version": "5",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "deepseek",
+      "text": "d3 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "deepseek-v3",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "d3",
+          "family": "d",
+          "version": "3",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "deepseek-pro",
+      "text": "dp3 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "deepseek-v3-pro",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "dp3",
+          "family": "dp",
+          "version": "3",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "qwen",
+      "text": "q25 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "qwen-2.5",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "q25",
+          "family": "q",
+          "version": "25",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "minimax",
+      "text": "mm2 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "minimax-m2",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "mm2",
+          "family": "mm",
+          "version": "2",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "opus-max-only",
+      "text": "o48 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "o48 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "o48",
+          "family": "o",
+          "version": "48",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "gpt-needs-confirmation",
+      "text": "p52 hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "p52 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "p52",
+          "family": "p",
+          "version": "52",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "gpt-51",
+      "text": "p51 hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "gpt-5.1",
+        "effort": "medium",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "p51",
+          "family": "p",
+          "version": "51",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "two-spaces",
+      "text": "g47xhf  hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "tab",
+      "text": "g47xhf\thi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "indent-and-tab",
+      "text": "  \tg47xhf\thi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "  \thi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "trailing-newline",
+      "text": "g47xhf\n",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "approve-indent",
+      "text": "  approve   g47xhf\tok",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "  approve   ok",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "emoji",
+      "text": "g47xhf 🙂",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "🙂",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "vertical-tab",
+      "text": "g47xhf\u000bhi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "keep-trailing-space",
+      "text": "g47xhf hi ",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi ",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "medium-fast",
+      "text": "g47mf hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "medium",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47mf",
+          "family": "g",
+          "version": "47",
+          "effort": "medium",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "none-missing",
+      "text": "g47n hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "g47n hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47n",
+          "family": "g",
+          "version": "47",
+          "effort": "none",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "fable-when-fast",
+      "text": "f52maxf hi",
+      "catalog": "fablefast",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "claude-fable-5-2",
+        "effort": "max",
+        "effort_param": "effort",
+        "fast": true,
+        "code": {
+          "token": "f52maxf",
+          "family": "f",
+          "version": "52",
+          "effort": "max",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "two-rows",
+      "text": "g47 hi",
+      "catalog": "ambig",
+      "want": {
+        "applies": false,
+        "text": "g47 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "composite-id",
+      "text": "g47xhf hi",
+      "catalog": "composite",
+      "want": {
+        "applies": false,
+        "text": "g47xhf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "display-fallback",
+      "text": "o55 hi",
+      "catalog": "display",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "custom-opus",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "o55",
+          "family": "o",
+          "version": "55",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "version-collision",
+      "text": "w10 hi",
+      "catalog": "collision",
+      "want": {
+        "applies": false,
+        "text": "w10 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "w10",
+          "family": "w",
+          "version": "10",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "raw-fast",
+      "text": "g47xhf hi",
+      "catalog": "raw",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "raw-ignores-default-fast",
+      "text": "g47 hi",
+      "catalog": "raw",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "picker-shape",
+      "text": "g47 hi",
+      "catalog": "picker",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "missing-param",
+      "text": "g47 hi",
+      "catalog": "noparam",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "effort",
+        "fast": null,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "bad-default",
+      "text": "g47 hi",
+      "catalog": "baddefault",
+      "want": {
+        "applies": false,
+        "text": "g47 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "named-effort-on-bad-default",
+      "text": "g47h hi",
+      "catalog": "baddefault",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47h",
+          "family": "g",
+          "version": "47",
+          "effort": "high",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "id-wins",
+      "text": "g47 hi",
+      "catalog": "idwins",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "high",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47",
+          "family": "g",
+          "version": "47",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "id-blocks-display",
+      "text": "o55 hi",
+      "catalog": "idwins",
+      "want": {
+        "applies": false,
+        "text": "o55 hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "o55",
+          "family": "o",
+          "version": "55",
+          "effort": "",
+          "fast": false
+        }
+      }
+    },
+    {
+      "name": "empty-catalog",
+      "text": "g47xhf hi",
+      "catalog": "empty",
+      "want": {
+        "applies": false,
+        "text": "g47xhf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "leading-chinese",
+      "text": "  g47xhf 看下日志",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "  看下日志",
+        "model": "grok-4.7",
+        "effort": "xhigh",
+        "effort_param": "reasoning_effort",
+        "fast": true,
+        "code": {
+          "token": "g47xhf",
+          "family": "g",
+          "version": "47",
+          "effort": "xhigh",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "minimal-fast-missing",
+      "text": "o55minf hi",
+      "catalog": "main",
+      "want": {
+        "applies": false,
+        "text": "o55minf hi",
+        "model": "",
+        "effort": "",
+        "effort_param": "",
+        "fast": null,
+        "code": {
+          "token": "o55minf",
+          "family": "o",
+          "version": "55",
+          "effort": "minimal",
+          "fast": true
+        }
+      }
+    },
+    {
+      "name": "low",
+      "text": "g47l hi",
+      "catalog": "main",
+      "want": {
+        "applies": true,
+        "text": "hi",
+        "model": "grok-4.7",
+        "effort": "low",
+        "effort_param": "reasoning_effort",
+        "fast": false,
+        "code": {
+          "token": "g47l",
+          "family": "g",
+          "version": "47",
+          "effort": "low",
+          "fast": false
+        }
+      }
+    }
+  ]
+}

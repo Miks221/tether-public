@@ -1,0 +1,93 @@
+[
+  {
+    "type": "CORTEX_STEP_TYPE_USER_INPUT",
+    "status": "CORTEX_STEP_STATUS_DONE",
+    "userInput": {
+      "items": [{"text": "please list files"}],
+      "query": ""
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+    "status": "CORTEX_STEP_STATUS_DONE",
+    "plannerResponse": {
+      "thinking": "I will list the directory.",
+      "response": "Listing the project files."
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_PLANNER_RESPONSE",
+    "status": "CORTEX_STEP_STATUS_GENERATING",
+    "plannerResponse": {
+      "thinking": "still thinking",
+      "response": ""
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_CHECKPOINT",
+    "status": "CORTEX_STEP_STATUS_DONE"
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_RUN_COMMAND",
+    "status": "CORTEX_STEP_STATUS_DONE",
+    "metadata": {"toolSummary": "list the tree"},
+    "runCommand": {
+      "commandLine": "ls -la",
+      "proposedCommandLine": "ls -la",
+      "stdout": "THIS OUTPUT MUST NOT APPEAR"
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_VIEW_FILE",
+    "status": "CORTEX_STEP_STATUS_DONE",
+    "viewFile": {
+      "absolutePathUri": "file:///tmp/proj/main.go",
+      "content": "package main\nTHIS FILE CONTENT MUST NOT APPEAR"
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_ERROR_MESSAGE",
+    "status": "CORTEX_STEP_STATUS_ERROR",
+    "errorMessage": {
+      "error": {
+        "shortError": "NETWORK",
+        "userErrorMessage": "the model could not be reached"
+      }
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_ASK_QUESTION",
+    "status": "CORTEX_STEP_STATUS_WAITING",
+    "askQuestion": {
+      "questions": [
+        {
+          "question": "Which branch?",
+          "options": [{"id": "main", "text": "main"}, {"id": "dev", "text": "dev"}]
+        }
+      ]
+    },
+    "requestedInteraction": {
+      "askQuestion": {
+        "questions": [
+          {
+            "question": "Which branch?",
+            "options": [{"id": "main", "text": "main"}, {"id": "dev", "text": "dev"}]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "CORTEX_STEP_TYPE_RUN_COMMAND",
+    "status": "CORTEX_STEP_STATUS_WAITING",
+    "runCommand": {
+      "proposedCommandLine": "rm -rf /tmp/scratch"
+    },
+    "requestedInteraction": {
+      "permission": {
+        "actionDescription": "Run a shell command",
+        "reason": "the agent wants to delete a folder"
+      }
+    }
+  }
+]

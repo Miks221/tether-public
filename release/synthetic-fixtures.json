@@ -1,0 +1,66 @@
+{
+  "internal/cursoracct/loginshape_test.go:generic-api-key:487": {
+    "sha256": "2382e0f175bf13484d8245f1218d8c7f7b70defd74f17281b542b16166065c7c",
+    "reason": "Synthetic test literal or empty-prefix assertion; verified against adjacent test setup"
+  },
+  "internal/kiro/mux_test.go:generic-api-key:21": {
+    "sha256": "1adee5464e923969a840a2abd2e13d8e142f0deeda50229f6d65fa6095a3b403",
+    "reason": "Synthetic test literal or empty-prefix assertion; verified against adjacent test setup"
+  },
+  "internal/kiro/bridge_test.go:generic-api-key:212": {
+    "sha256": "d17aaca154323c4d71a184c81d8363ed2dd1a850dc1920ded9b1e0c44f038fc0",
+    "reason": "Synthetic test literal or empty-prefix assertion; verified against adjacent test setup"
+  },
+  "internal/kiro/bridge_test.go:generic-api-key:290": {
+    "sha256": "a49c889bb1216ba36faf9e1f8460f20c3f2d47eb09243d3b0695667e60a5f413",
+    "reason": "Synthetic test literal or empty-prefix assertion; verified against adjacent test setup"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:36": {
+    "sha256": "19530aed6c56f923c62bcd0b60b64b0fd71af16a8e549d7758a1c4b164466ac8",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:39": {
+    "sha256": "692c7fc4d99b2e459d60319c9da49533a005907e03727cecee4a84d34ec4183d",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:44": {
+    "sha256": "aed289528051b4f445125f552905b9df3237c81c61169b3e87f20e6d196570c9",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:46": {
+    "sha256": "29659ec388372951b649f421eb98fe94487e904e8286fc336f646c0472d13297",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:184": {
+    "sha256": "4a5ce713493755103a4578175f73161a1054b49c1dfff1e2eb04cc262eeccf2a",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:190": {
+    "sha256": "574465f20d0e457462389c27ca8bb073e892f08c8fc93a8bb58d83c8a451665b",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:202": {
+    "sha256": "4a5ce713493755103a4578175f73161a1054b49c1dfff1e2eb04cc262eeccf2a",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:212": {
+    "sha256": "574465f20d0e457462389c27ca8bb073e892f08c8fc93a8bb58d83c8a451665b",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:288": {
+    "sha256": "3e536de5bfac36de9fc7b8af538cd1aebb0466a73422e66f9de158ae85566a12",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/e2e/testdata/vectors.json:generic-api-key:312": {
+    "sha256": "3e536de5bfac36de9fc7b8af538cd1aebb0466a73422e66f9de158ae85566a12",
+    "reason": "Deterministic interoperability vector generated from fixed labeled seeds in internal/e2e/vectors_test.go"
+  },
+  "internal/node/cursormolten_send_test.go:generic-api-key:676": {
+    "sha256": "05b50988f0a3c3aaa59afe40b9c855cfcd50788aff23b8c85b861de94085380c",
+    "reason": "Synthetic test literal or empty-prefix assertion; verified against adjacent test setup"
+  },
+  "internal/relay/control_test.go:generic-api-key:209": {
+    "sha256": "689cb43d10c60e1a8c24c56869bb9bcb6437e9796043ce77d0024d6311233888",
+    "reason": "Synthetic test literal or empty-prefix assertion; verified against adjacent test setup"
+  }
+}

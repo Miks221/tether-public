@@ -1,0 +1,12 @@
+{
+  "name": "tether-kiro-bridge",
+  "displayName": "tether bridge",
+  "description": "Lets the tether node on this computer see and drive Kiro's agent.",
+  "version": "0.1.0",
+  "publisher": "tether",
+  "engines": { "vscode": "^1.100.0" },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "extensionKind": ["ui"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": false }
+}

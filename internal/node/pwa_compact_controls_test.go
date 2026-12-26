@@ -1,0 +1,132 @@
+//go:build uicheck
+
+package node
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"testing"
+)
+
+func TestPWACompactControls(tester *testing.T) {
+	page := pairedHostsPage(tester)
+	if _, err := page.n.policySet(context.Background(), Caller{}, json.RawMessage(`{"origin_fallback":"45m"}`)); err != nil {
+		tester.Fatal(err)
+	}
+	const geometry = `(() => {
+      const visible=element=>element.getClientRects().length>0;
+      const controls=[...document.querySelectorAll('.settings-tabs .status-tab,.status-host-tabs .status-tab,#question-wait .host-segment,#origin-fallback .host-segment,#execution-mode .menu-select-trigger')].filter(visible);
+      const groups=[...document.querySelectorAll('.settings-tabs,.status-host-tabs,#question-wait,#origin-fallback')].filter(visible);
+      return controls.length>=21&&groups.length===4&&controls.every(element=>{
+        const bounds=element.getBoundingClientRect(),style=getComputedStyle(element);
+        const dropdown=element.matches('.menu-select-trigger');
+        return bounds.height===(dropdown?26:28)&&style.fontSize===(dropdown?'12px':'13px')&&style.borderTopLeftRadius==='6px'&&element.scrollWidth<=element.clientWidth+1;
+      })&&groups.every(element=>element.scrollWidth<=element.clientWidth+1)&&document.getElementById('view').scrollWidth<=document.getElementById('view').clientWidth+1;
+    })()`
+	for _, theme := range []string{"classic", "tone"} {
+		page.navigate(page.url + "?ui=" + theme + "#/tools/runtime")
+		page.until("runtime controls ready", `!!document.querySelector('#execution-mode .menu-select-trigger')&&!!document.querySelector('#question-wait .host-segment')&&`+still, uiWait)
+		for _, dark := range []bool{false, true} {
+			palette := "light"
+			if dark {
+				palette = "dark"
+			}
+			page.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-color-scheme", "value": palette}}})
+			for _, width := range []int{1280, 694, 390, 320} {
+				page.desktop = width > 690
+				page.viewport(width, 824)
+				page.eval(toneLayoutReady)
+				page.until(fmt.Sprintf("%s %s %d compact geometry", theme, palette, width), geometry, uiWait)
+				if width == 694 || width == 390 {
+					page.eval(`document.getElementById('view').scrollTop=0; true`)
+					page.screenshot(filepath.Join(screenshotDir(tester), fmt.Sprintf("compact-%s-%s-%d.png", theme, palette, width)), width, 824)
+				}
+				if width <= 390 {
+					for _, selector := range []string{`.settings-tabs .status-tab[aria-selected=true]`, `.status-host-tabs .status-tab[aria-selected=true]`, `#question-wait .host-segment`, `#execution-mode .menu-select-trigger`} {
+						page.eval(`document.querySelector(` + jsonString(selector) + `).scrollIntoView({block:'center'}); true`)
+						page.until("44px touch target "+selector, `(() => {
+          const element=document.querySelector(`+jsonString(selector)+`),bounds=element.getBoundingClientRect();
+          return bounds.width>=44&&[-21,21].every(offset=>element.contains(document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2+offset)));
+        })()`, uiWait)
+					}
+				}
+			}
+		}
+		page.click("open execution preview", "#execution-mode .menu-select-trigger", "")
+		page.until("menu fits screen", `(() => {
+      const menu=document.querySelector('#execution-mode-list');
+      if(!menu?.matches(':popover-open'))return false;
+      const bounds=menu.getBoundingClientRect();
+      return bounds.left>=0&&bounds.right<=innerWidth&&bounds.top>=0&&bounds.bottom<=innerHeight&&menu.scrollWidth<=menu.clientWidth+1;
+    })()`, uiWait)
+		pressKey(page.cdpPage, "Escape", "Escape", 27)
+		page.until("keyboard dismissal keeps focus", `!document.querySelector('#execution-mode-list')?.matches(':popover-open')&&document.activeElement?.matches('#execution-mode .menu-select-trigger')`, uiWait)
+		page.click("change wait", "#question-wait .host-segment", "10 分钟")
+		page.until("wait choice persists", `document.querySelector('#question-wait input:checked')?.value==='10m'`, uiWait)
+		page.clean("compact controls " + theme)
+	}
+	if page.asked("execution.set") != 0 {
+		tester.Fatal("styling changed execution permissions")
+	}
+}
+
+func TestPWACompactActionButtons(tester *testing.T) {
+	page := pairedHostsPage(tester)
+	for _, theme := range []string{"classic", "tone"} {
+		page.navigate(page.url + "?ui=" + theme + "#/tools/runtime")
+		page.until("patch controls ready", `!!document.querySelector('.patch-alert:not([hidden]) [data-patch-apply]')&&`+still, uiWait)
+		page.click("expand patch details", ".patch-alert summary", "")
+		page.eval(`(() => {
+      const fixture=document.createElement('div');fixture.id='action-button-fixture';fixture.className='row';
+      for(const [name,variant,state] of [['primary','primary',''],['danger','danger',''],['small','small',''],['loading','','loading'],['error','','error'],['success','','success'],['disabled','primary','']]) {
+        const button=document.createElement('button');button.className='btn '+variant;button.type='button';button.textContent=name;button.id='action-'+name;
+        if(state)button.dataset.state=state;
+        button.disabled=name==='disabled';fixture.append(button);
+      }
+      document.getElementById('view').append(fixture);return true;
+    })()`)
+		for _, palette := range []string{"light", "dark"} {
+			page.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-color-scheme", "value": palette}}})
+			for _, width := range []int{1280, 694, 390, 320} {
+				page.desktop = width > 690
+				page.viewport(width, 824)
+				page.eval(toneLayoutReady)
+				page.until(fmt.Sprintf("%s %s %d action button geometry", theme, palette, width), `(() => {
+          const buttons=[...document.querySelectorAll('.patch-alert .btn,#action-button-fixture .btn')];
+          return buttons.length===9&&buttons.every(button=>{
+            const bounds=button.getBoundingClientRect(),style=getComputedStyle(button);
+            return bounds.height===26&&bounds.width>=44&&style.fontSize==='12px'&&style.borderTopLeftRadius==='6px'&&button.scrollWidth<=button.clientWidth+1;
+          })&&document.getElementById('view').scrollWidth<=document.getElementById('view').clientWidth+1;
+        })()`, uiWait)
+				page.until("action variants remain distinct", `(() => {
+          const color=name=>getComputedStyle(document.getElementById('action-'+name)).backgroundColor;
+          return color('primary')!==color('small')&&color('danger')!==color('small')&&color('disabled')!==color('primary')&&color('error')===color('danger')&&
+            getComputedStyle(document.getElementById('action-loading'),'::after').animationName==='refresh-turn'&&getComputedStyle(document.getElementById('action-success'),'::after').content.includes('✓');
+        })()`, uiWait)
+				page.eval(`document.querySelector('.patch-alert').scrollIntoView({block:'center'}); true`)
+				if width <= 390 {
+					for _, selector := range []string{`.patch-alert [data-patch-apply]`, `#action-primary`, `#action-small`} {
+						page.eval(`document.querySelector(` + jsonString(selector) + `).scrollIntoView({block:'center'}); true`)
+						page.until("44px action touch target "+selector, `(() => {
+              const button=document.querySelector(`+jsonString(selector)+`),bounds=button.getBoundingClientRect();
+              return [-21,21].every(offset=>button.contains(document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2+offset)));
+            })()`, uiWait)
+					}
+				}
+				if width == 694 || width == 390 {
+					page.eval(`document.querySelector('.patch-alert').scrollIntoView({block:'center'}); true`)
+					page.screenshot(filepath.Join(screenshotDir(tester), fmt.Sprintf("action-buttons-%s-%s-%d.png", theme, palette, width)), width, 824)
+				}
+			}
+		}
+		pressKey(page.cdpPage, "Tab", "Tab", 9)
+		page.eval(`document.querySelector('.patch-alert [data-patch-apply]').focus(); true`)
+		page.until("keyboard focus stays subtle", `document.activeElement.matches('[data-patch-apply]:focus-visible')&&getComputedStyle(document.activeElement).outlineWidth==='1px'`, uiWait)
+		page.clean("compact action buttons " + theme)
+	}
+	if page.asked("cursor.patch") != 0 {
+		tester.Fatal("styling applied a real patch")
+	}
+}

@@ -1,0 +1,9 @@
+// Copy to Local.xcconfig (not committed) and fill in. build.sh reads these.
+TETHER_RELAY_HOST = relay.example.com
+PRODUCT_BUNDLE_IDENTIFIER = com.example.tether
+DEVELOPMENT_TEAM = ABCDE12345
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Apple Development
+PROVISIONING_PROFILE_SPECIFIER = profile-name
+// Export method for the .ipa: debugging (development profile) or release-testing (ad hoc).
+TETHER_EXPORT_METHOD = debugging

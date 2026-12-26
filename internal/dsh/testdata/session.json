@@ -1,0 +1,15 @@
+{
+  "id": "session-11111111-1111-4111-8111-111111111111",
+  "header": {"cwd": "C:/work/app", "createdAt": 900},
+  "events": [
+    {"type": "user/message", "seq": 0, "time": 1000, "data": {"id": "u1", "role": "user", "content": [{"type": "text", "text": "hello"}], "source": {"kind": "user"}}},
+    {"type": "turn/start", "seq": 1, "time": 1100, "data": {"turn": 1}},
+    {"type": "assistant/message", "seq": 2, "time": 1200, "data": {"turn": 1, "step": 1, "message": {"id": "a1", "role": "assistant", "content": [{"type": "reasoning", "text": "thinking"}, {"type": "text", "text": "hi there"}, {"type": "tool-call", "id": "c1", "name": "execute", "arguments": {"command": "go test"}}]}}},
+    {"type": "tool/call", "seq": 3, "time": 1300, "data": {"turn": 1, "step": 1, "callId": "c1", "name": "execute", "arguments": {"command": "go test"}}},
+    {"type": "tool/result", "seq": 4, "time": 1400, "data": {"turn": 1, "step": 1, "message": {"id": "r1", "role": "tool", "isError": true, "toolCallId": "c1", "content": [{"type": "text", "text": "boom"}]}}},
+    {"type": "turn/end", "seq": 5, "time": 1500, "data": {"turn": 1, "reason": {"kind": "completed"}}},
+    {"type": "session/title", "seq": 6, "time": 1600, "data": {"title": "Build"}},
+    {"type": "tool/call", "seq": 7, "time": 1700, "data": {"callId": "qcall", "name": "ask_user_question", "arguments": {"questions": [{"id": "q1", "question": "Pick a color?", "options": [{"label": "Red"}, {"label": "Blue"}]}]}}},
+    {"type": "tool/result", "seq": 8, "time": 1800, "data": {"message": {"toolCallId": "qcall", "isError": false, "content": [{"type": "text", "text": "{\"pending\":true}"}]}}}
+  ]
+}

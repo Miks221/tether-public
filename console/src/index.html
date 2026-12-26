@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tether 值守</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="rail">
+        <div class="drag" data-tauri-drag-region></div>
+        <div class="brand"><span class="mark" aria-hidden="true">t</span><span class="wordmark">tether</span></div>
+        <nav class="nav" aria-label="主要功能">
+          <button type="button" data-page="devices" aria-current="page">设备权限</button>
+          <button type="button" data-page="pair">连接设备</button>
+          <button type="button" data-page="account">Kiro 账号</button>
+        </nav>
+        <div class="devicebar" id="devicebar" aria-label="选择设备"></div>
+        <div class="rail-foot" id="node-state">·</div>
+      </header>
+
+      <main class="sheet">
+        <!-- 设备权限 -->
+        <section data-panel="devices" aria-label="设备权限">
+          <div class="pagehead">
+            <h1>设备权限</h1>
+            <button type="button" class="btn primary" data-page="pair">连接新设备 <span aria-hidden="true">↗</span></button>
+          </div>
+          <div id="devices-empty" class="empty-card" hidden>
+            <strong>还没有连接的设备</strong>
+            <p>连接手机或另一台电脑后，在这里决定它能做什么。</p>
+            <button type="button" class="btn primary" data-page="pair">连接设备 <span aria-hidden="true">→</span></button>
+          </div>
+          <div id="devices-body">
+            <aside class="selection">
+              <div><strong id="dev-name">—</strong><span id="dev-kind"></span></div>
+              <div class="count"><span id="dev-total">0</span><span id="dev-of">/ 0 项已授权</span></div>
+            </aside>
+            <div class="status">
+              <span>仅在本机管理</span>
+              <div class="feedback" role="status" aria-live="polite">
+                <span id="feedback"></span>
+                <button type="button" class="undo" id="undo" hidden>撤回</button>
+              </div>
+            </div>
+            <div class="groups" id="groups"></div>
+            <div class="confirm" id="remove-confirm" hidden>
+              <p>移除后，这台设备需要重新连接才能访问。</p>
+              <div class="actions">
+                <button type="button" class="btn dark" id="remove-final">移除设备</button>
+                <button type="button" class="btn" id="remove-cancel">保留设备</button>
+              </div>
+            </div>
+            <div class="foot"><button type="button" class="linkbtn" id="remove">移除此设备</button></div>
+          </div>
+        </section>
+
+        <!-- 连接设备 -->
+        <section data-panel="pair" aria-label="连接设备" hidden>
+          <div class="pagehead"><h1>连接设备</h1></div>
+          <div class="connect">
+            <div class="scan" id="scan">
+              <div class="qr" id="qr" hidden></div>
+              <div class="scan-idle" id="scan-idle">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+                <strong>扫码连接</strong>
+              </div>
+              <div class="scan-meta" id="scan-meta"></div>
+              <button type="button" class="btn primary" id="pair-issue">生成二维码</button>
+            </div>
+            <div class="steps">
+              <div class="step"><span class="num">1</span><div><strong>打开手机相机</strong><p>扫描左侧二维码，打开连接页面。</p></div></div>
+              <div class="step"><span class="num">2</span><div><strong>核对电脑</strong><p>手机上显示的指纹应与这里一致：<span class="mono" id="fingerprint">生成后显示</span></p></div></div>
+              <div class="step"><span class="num">3</span><div><strong>设置权限</strong><p>连接完成后自动进入这台设备的权限。</p></div></div>
+              <details class="code-alt" id="code-alt" hidden>
+                <summary>手机连不上？用配对码</summary>
+                <p>在设备上输入 <strong class="mono" id="pair-code"></strong>（同一 Tailscale 网络内可用）</p>
+              </details>
+            </div>
+          </div>
+          <div class="pairfeedback" id="pair-feedback" role="status" hidden></div>
+        </section>
+
+        <!-- Kiro 账号 -->
+        <section data-panel="account" aria-label="Kiro 账号" hidden>
+          <div class="pagehead"><h1>Kiro 账号</h1></div>
+          <div class="account">
+            <div class="accounttop">
+              <div><strong id="acct-current">读取中…</strong><small id="acct-current-sub"></small></div>
+              <span class="sticker">Kiro</span>
+            </div>
+            <div class="accountrows" id="acct-rows"></div>
+            <div class="accountbody">
+              <h2>换成新账号</h2>
+              <p>把账号 JSON 粘到下面（可以夹在其它文字里），或拖入、选择账号文件。</p>
+              <textarea id="acct-input" rows="4" placeholder="粘贴账号 JSON…"></textarea>
+              <div class="actions">
+                <button type="button" class="btn primary" id="btn-parse">识别账号</button>
+                <label class="btn"><input type="file" id="acct-file" accept=".json,.txt,application/json,text/plain" hidden />选择文件</label>
+                <span class="drop-note" id="drop-note" hidden></span>
+              </div>
+              <div class="acct-list" id="acct-list"></div>
+              <div id="switch-area" hidden>
+                <h2>切换范围</h2>
+                <div class="targets">
+                  <label><input type="checkbox" id="t-ide" checked />桌面应用</label>
+                  <label><input type="checkbox" id="t-cli" checked />命令行工具</label>
+                  <label><input type="checkbox" id="t-crew" checked />Crew</label>
+                </div>
+                <button type="button" class="btn dark" id="btn-switch">切换账号</button>
+              </div>
+              <div class="acct-out" id="acct-out" role="status" aria-live="polite"></div>
+              <div class="foot"><button type="button" class="linkbtn" id="btn-undo">恢复上次登录</button></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

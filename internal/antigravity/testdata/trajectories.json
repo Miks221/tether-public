@@ -1,0 +1,44 @@
+{
+  "trajectorySummaries": {
+    "parent01": {
+      "summary": "Main chat",
+      "stepCount": 4,
+      "lastModifiedTime": "2026-11-28T04:00:00Z",
+      "trajectoryId": "t-parent01",
+      "status": "CASCADE_RUN_STATUS_IDLE",
+      "createdTime": "2026-11-28T03:00:00Z",
+      "waitingSteps": [],
+      "workspaces": [{"workspaceFolderAbsoluteUri": "file:///tmp/ag-proj"}],
+      "source": "CORTEX_TRAJECTORY_SOURCE_INTERACTIVE_CASCADE",
+      "trajectoryType": "CORTEX_TRAJECTORY_TYPE_CASCADE"
+    },
+    "subagent1": {
+      "summary": "child work",
+      "stepCount": 2,
+      "lastModifiedTime": "2026-11-28T04:01:00Z",
+      "trajectoryId": "t-subagent1",
+      "status": "CASCADE_RUN_STATUS_IDLE",
+      "source": "CORTEX_TRAJECTORY_SOURCE_SUBAGENT",
+      "trajectoryType": "CORTEX_TRAJECTORY_TYPE_CASCADE"
+    },
+    "browser01": {
+      "summary": "browser tab",
+      "stepCount": 1,
+      "lastModifiedTime": "2026-11-28T04:02:00Z",
+      "trajectoryId": "t-browser01",
+      "status": "CASCADE_RUN_STATUS_IDLE",
+      "source": "CORTEX_TRAJECTORY_SOURCE_INTERACTIVE_CASCADE",
+      "trajectoryType": "CORTEX_TRAJECTORY_TYPE_BROWSER"
+    },
+    "running01": {
+      "summary": "Busy chat",
+      "stepCount": 6,
+      "lastModifiedTime": "2026-11-28T04:03:00Z",
+      "trajectoryId": "t-running01",
+      "status": "CASCADE_RUN_STATUS_RUNNING",
+      "workspaces": [{"workspaceFolderAbsoluteUri": "file:///tmp/ag-proj"}],
+      "source": "CORTEX_TRAJECTORY_SOURCE_INTERACTIVE_CASCADE",
+      "trajectoryType": "CORTEX_TRAJECTORY_TYPE_CASCADE"
+    }
+  }
+}
