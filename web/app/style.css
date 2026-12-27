@@ -1326,7 +1326,6 @@ dialog.duty-zoom img { display:block; max-width:100%; max-height:80dvh; margin:0
 #key-storage { margin:var(--space-2) 0 0; }
 pre.out { margin:var(--space-3) 0; padding:var(--space-3); border:1px solid var(--color-line); border-radius:var(--radius); background:var(--color-input-surface); color:var(--color-ink-2); font-size:var(--text-xs); }
 .motion-setting-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin-top:var(--space-3); }
-#appearance { flex:none; width:auto; max-width:60%; }
 .motion-setting-label { margin:0; font-size:var(--text-sm); font-weight:var(--weight-medium); }
 .motion-setting-row .hint { margin-top:var(--space-1); }
 .motion-toggle { cursor:pointer; }

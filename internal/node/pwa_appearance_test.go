@@ -12,15 +12,8 @@ func TestPWAAppearance(tester *testing.T) {
 	page := connPage(tester)
 	choose := func(value, label string) {
 		tester.Helper()
-		page.click("open appearance", "#appearance .menu-select-trigger", "")
-		page.until("appearance menu positioned", `(() => {
-          const menu = document.getElementById("appearance-list");
-          const bounds = menu.getBoundingClientRect();
-          return menu.matches(":popover-open") && menu.querySelectorAll(".menu-select-option").length === 3 && bounds.left >= 0 && bounds.right <= innerWidth && menu.getAnimations().every(animation => animation.playState !== "running");
-        })()`, uiWait)
-		page.click("choose "+label, "#appearance .menu-select-option", label)
-		page.until("appearance saved", `document.documentElement.dataset.appearance === `+jsonString(value)+` && localStorage.getItem("tether.ui.appearance") === `+jsonString(value)+` && document.getElementById("appearance").value === `+jsonString(value), uiWait)
-		page.until("appearance menu closed", `!document.getElementById("appearance-list").matches(":popover-open")`, uiWait)
+		page.click("choose "+label, `#appearance label[title="`+label+`"]`, "")
+		page.until("appearance saved", `document.documentElement.dataset.appearance === `+jsonString(value)+` && localStorage.getItem("tether.ui.appearance") === `+jsonString(value)+` && document.querySelector("#appearance input:checked")?.value === `+jsonString(value), uiWait)
 	}
 	check := func(mode, scheme string) {
 		tester.Helper()
@@ -41,50 +34,56 @@ func TestPWAAppearance(tester *testing.T) {
 		page.viewport(1060, 824)
 		page.scheme("light")
 		page.navigate(page.url + "?ui=" + mode + "#/tools/device")
-		page.until("appearance control ready", `!!document.querySelector("#appearance .menu-select-trigger") && `+connIs("online")+` && `+still, uiWait)
+		page.until("appearance control ready", `document.querySelectorAll("#appearance input[type=radio]").length===3 && !document.querySelector("#appearance .menu-select-trigger") && `+connIs("online")+` && `+still, uiWait)
 		page.eval(`(window.__appearanceView = document.getElementById("view"), window.__appearanceSockets = window.__uiNet.sockets, true)`)
-		choose("dark", "深色")
+		choose("dark", "夜间")
 		check(mode, "dark")
 		page.scheme("dark")
-		choose("light", "浅色")
+		choose("light", "日间")
 		check(mode, "light")
-		choose("system", "跟随系统")
+		choose("system", "自动（跟随系统）")
 		check(mode, "dark")
 		page.scheme("light")
 		check(mode, "light")
 		page.holds("appearance does not reload or reconnect", `document.getElementById("view") === window.__appearanceView && window.__uiNet.sockets === window.__appearanceSockets`)
 		for _, scheme := range []string{"dark", "light"} {
-			label := "深色"
+			label := "夜间"
 			if scheme == "light" {
-				label = "浅色"
+				label = "日间"
 			}
 			choose(scheme, label)
 			check(mode, scheme)
-			for _, width := range []int{1060, 320} {
+			for _, width := range []int{1060, 665, 390, 320} {
 				page.desktop = width > 690
 				page.viewport(width, 824)
 				page.eval(toneLayoutReady)
 				page.until("compact appearance control", `(() => {
-                  const control = document.querySelector("#appearance .menu-select-trigger");
-                  const bounds = control.getBoundingClientRect();
-                  const style = getComputedStyle(control);
-                  return bounds.width >= 44 && bounds.width < 160 && bounds.height === 26 && style.fontSize === "12px" && control.scrollWidth <= control.clientWidth + 1 && document.getElementById("view").scrollWidth <= document.getElementById("view").clientWidth + 1;
+                  const control = document.querySelector("#appearance"), options = [...control.querySelectorAll("label")];
+                  const bounds = control.getBoundingClientRect(), view = document.getElementById("view");
+                  return bounds.width < 160 && view.scrollWidth <= view.clientWidth + 1 && options.length === 3 && options.every((option, index) => {
+                    const rect = option.getBoundingClientRect(), radio = option.querySelector("input");
+                    return rect.top === options[0].getBoundingClientRect().top && rect.height === 28 &&
+                      radio.getAttribute("aria-label") === option.title && !option.textContent.trim() &&
+                      !!option.querySelector(".icon-" + ["monitor","sun","moon"][index]) &&
+                      (innerWidth > 690 || (rect.width >= 44 && [-21,21].every(offset =>
+                        option.contains(document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2 + offset)))));
+                  });
                 })()`, uiWait)
 				page.screenshot(filepath.Join(screenshotDir(tester), fmt.Sprintf("appearance-%s-%s-%d.png", mode, scheme, width)), width, 824)
 			}
 		}
 		page.desktop = true
 		page.viewport(1060, 824)
-		choose("dark", "深色")
+		choose("dark", "夜间")
 		page.navigate(page.url + "?ui=" + mode + "#/tools/device")
-		page.until("saved appearance restored", `document.getElementById("appearance")?.value === "dark"`, uiWait)
+		page.until("saved appearance restored", `document.querySelector("#appearance input:checked")?.value === "dark"`, uiWait)
 		check(mode, "dark")
 		page.eval(`(window.dispatchEvent(new StorageEvent("storage", { key:"tether.ui.appearance", newValue:"light", storageArea:localStorage })), true)`)
-		page.until("other tab updates selector", `document.getElementById("appearance").value === "light" && document.querySelector("#appearance .menu-select-value").textContent === "浅色"`, uiWait)
+		page.until("other tab updates selector", `document.querySelector("#appearance input:checked")?.value === "light"`, uiWait)
 		check(mode, "light")
 		page.eval(`(window.dispatchEvent(new StorageEvent("storage", { key:null, newValue:null, storageArea:localStorage })), true)`)
-		page.until("cleared preference follows system", `document.getElementById("appearance").value === "system"`, uiWait)
-		choose("dark", "深色")
+		page.until("cleared preference follows system", `document.querySelector("#appearance input:checked")?.value === "system"`, uiWait)
+		choose("dark", "夜间")
 		page.open("#/c/" + uiConv)
 		page.settled()
 		page.fill("unsent draft", "#msg", "synthetic appearance draft")

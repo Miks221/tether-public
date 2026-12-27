@@ -3160,7 +3160,6 @@ async function pushManager() {
   return (await navigator.serviceWorker.ready).pushManager;
 }
 
-const PUSH_ABOUT = "连接后，电脑会保存此浏览器的推送地址和提醒偏好。";
 let pushEnabling = false;
 let pushPaint = 0;
 let pushGeneration = 0; // a switch invalidates replies about the old browser subscription
@@ -3228,9 +3227,13 @@ function pushReceipt(link) {
   }
 }
 
-function pushCurrent(link, sub, receipt = pushReceipt(link)) {
+function pushRegistered(link, sub, receipt) {
   if (!sub || !link.pushCfg?.subscribed || !receipt) return false;
-  return receipt.endpoint === sub.endpoint && receipt.key === subscriptionKey(sub) && receipt.mute === pushMute().join();
+  return receipt.endpoint === sub.endpoint && receipt.key === subscriptionKey(sub);
+}
+
+function pushCurrent(link, sub, receipt = pushReceipt(link)) {
+  return pushRegistered(link, sub, receipt) && receipt.mute === pushMute().join();
 }
 
 // Different computers run independently. On one computer, always finish the
@@ -3258,7 +3261,7 @@ function syncPush(link, manual = false) {
       if (!pushCurrent(link, sub, receipt)) {
         const { endpoint, keys } = sub.toJSON();
         const mute = pushMute();
-        reason = "推送设置保存失败";
+        reason = pushRegistered(link, sub, receipt) ? "preferences" : "registration";
         await guardedCall(link, "push.subscribe", { endpoint, keys, mute }, manual);
         if (!live() || generation !== pushGeneration) return;
         // A node keeps at most four addresses per device. Retain cleanup work
@@ -3348,13 +3351,18 @@ async function paintPushGaps() {
       const pending = active.filter((l) => pushReceipt(l)?.pending?.length);
       if (pending.length) rows.push(row(`旧推送地址待清理：${pushNames(pending)}`, pending, "重试清理",
         () => Promise.all(pending.map((l) => syncPush(l, true)))));
-      if (missing.length) {
-        const reason = missing[0].pushCfg.reason;
-        if (reason && missing.every((link) => link.pushCfg.reason === reason)) {
-          rows.push(row(`${reason}：${pushNames(missing)}`, missing, "重试"));
+      for (const reason of new Set(missing.map((link) => link.pushCfg.reason))) {
+        const affected = missing.filter((link) => link.pushCfg.reason === reason);
+        const names = pushNames(affected);
+        const retry = () => Promise.all(affected.map((link) => syncPush(link, true)));
+        if (reason === "preferences") {
+          rows.push(row(`「${names}」可能仍按原设置推送。`, affected, "重新保存", retry));
+        } else if (reason === "registration") {
+          rows.push(row(`可能收不到「${names}」的通知。`, affected, "重新连接", retry));
+        } else if (reason) {
+          rows.push(row(`${reason}：${names}`, affected, "重试", retry));
         } else {
-          const names = missing.map((link) => (link.node.name || "电脑") + (link.pushCfg.reason ? `（${link.pushCfg.reason}）` : ""));
-          rows.push(row(`${sub ? "待更新" : "待连接"}：${names.join("、")}`, missing, sub ? "更新设置" : "连接推送"));
+          rows.push(row(`${sub ? "待更新" : "待连接"}：${names}`, affected, sub ? "更新设置" : "连接推送"));
         }
       }
     }
@@ -3368,7 +3376,6 @@ async function paintPushGaps() {
 }
 
 function pushSection() {
-  const note = el("p", { class: "hint" }, PUSH_ABOUT);
   const boxes = PUSH_KINDS.map(([kind, label]) => {
     const box = el("input", { type: "checkbox", id: "push-" + kind });
     box.checked = !pushMute().includes(kind);
@@ -3385,7 +3392,6 @@ function pushSection() {
     "section",
     { id: "tools-push" },
     el("h2", {}, "推送提醒"),
-    note,
     el("div", { id: "push-gaps", role: "status" }),
     el("div", { class: "push-checks" }, ...boxes),
   );
@@ -10875,26 +10881,30 @@ function motionSetting() {
 }
 
 function appearanceSetting() {
-  const control = menuSelect({ id: "appearance", "aria-label": "外观" });
-  for (const [value, label] of [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]]) {
-    control.append(el("option", { value }, label));
+  const control = el("fieldset", { id: "appearance", class: "host-segments", "aria-labelledby": "appearance-label" });
+  const current = document.documentElement.dataset.appearance || "system";
+  for (const [value, label, icon] of [["system", "自动（跟随系统）", "monitor"], ["light", "日间", "sun"], ["dark", "夜间", "moon"]]) {
+    const radio = el("input", { type: "radio", name: "appearance", value, "aria-label": label });
+    radio.checked = value === current;
+    control.append(el("label", { class: "host-segment", title: label }, radio, el("span", {}, uiIcon(icon))));
   }
-  control.value = document.documentElement.dataset.appearance || "system";
-  control.addEventListener("change", () => {
-    document.dispatchEvent(new CustomEvent("tether-appearance-request", { detail: control.value }));
+  control.addEventListener("change", (event) => {
+    document.dispatchEvent(new CustomEvent("tether-appearance-request", { detail: event.target.value }));
   });
   return settingRow("appearance-label", "外观", control);
 }
 
 document.addEventListener("tether-appearance-changed", () => {
-  const control = $("appearance");
-  if (control) control.value = document.documentElement.dataset.appearance;
+  for (const radio of document.querySelectorAll("#appearance input")) {
+    radio.checked = radio.value === document.documentElement.dataset.appearance;
+  }
 });
 
 function settingRow(id, title, control) {
   return el("div", { class: "setting-item" },
     el("div", { class: "motion-setting-row" },
-      el("label", { id, class: "motion-setting-label", for: control.id }, title), control));
+      control.tagName === "FIELDSET" ? el("span", { id, class: "motion-setting-label" }, title)
+        : el("label", { id, class: "motion-setting-label", for: control.id }, title), control));
 }
 
 function noticeTabSetting() {

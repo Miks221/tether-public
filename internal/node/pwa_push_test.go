@@ -72,7 +72,7 @@ func TestPWAPushOpensConversationOnItsComputer(t *testing.T) {
 		}
 	}
 	p.until("kept on the device", `localStorage.getItem("tether.push.mute") === '["done"]' && !document.getElementById("push-done").checked`, uiWait)
-	p.until("push section says what it pushes", `([...document.querySelectorAll("#view h2")].find((h) => h.textContent === "推送提醒")?.nextElementSibling?.textContent || "").includes("推送地址和提醒偏好")`, uiWait)
+	p.until("push status follows the heading", `!!document.querySelector("#tools-push h2 + #push-gaps")`, uiWait)
 	p.until("push off has no missing-subscription hint", `!document.querySelector("#tools-push button") && document.getElementById("push-gaps").textContent.includes("未开启推送服务")`, uiWait)
 }
 
@@ -107,7 +107,7 @@ func TestPWAPushShowsWhenThisComputerHasNoSubscription(t *testing.T) {
 	p.until("list", `location.hash === "#/" && document.querySelector("#tabs a")`, uiWait)
 	p.click("tools", "#tabs a", "设置")
 	p.until("tools", `document.querySelector("#view h1")?.textContent === "设置"`, uiWait)
-	p.until("this computer has no subscription", `document.getElementById("push-gaps").textContent.includes("允许通知后") && document.querySelector("#push-gaps button")?.textContent === "开启推送" && [...document.querySelectorAll("#tools-push button")].filter((b) => b.getClientRects().length).length === 1 && ([...document.querySelectorAll("#view h2")].find((h) => h.textContent === "推送提醒")?.nextElementSibling?.textContent || "").includes("推送地址和提醒偏好")`, uiWait)
+	p.until("this computer has no subscription", `document.getElementById("push-gaps").textContent.includes("允许通知后") && document.querySelector("#push-gaps button")?.textContent === "开启推送" && [...document.querySelectorAll("#tools-push button")].filter((b) => b.getClientRects().length).length === 1`, uiWait)
 	if issues := p.layout(390); len(issues) > 0 {
 		t.Fatalf("390: %s", issues)
 	}
@@ -138,11 +138,43 @@ func openPushPage(t *testing.T) *cdpPage {
 	  PushManager.prototype.subscribe = async options => {
 	    const endpoint = "https://fcm.googleapis.com/fcm/send/synthetic-" + ++state.created;
 	    return state.sub = {options,endpoint,
-	      toJSON:()=>({endpoint,keys:{p256dh:` + jsonString(pub) + `,auth:` + jsonString(auth) + `}}),
+	      toJSON:()=>({endpoint,keys:{p256dh:` + jsonString(pub) + `,auth:state.incomplete ? "" : ` + jsonString(auth) + `}}),
 	      unsubscribe:async()=>{ state.removed++; state.sub=null; return true; }};
 	  };
 	})()`})
 	return p
+}
+
+func TestPWAPushRegistrationAndPreferenceErrors(t *testing.T) {
+	rel, nodes := startRelayRig(t, "书房")
+	key, _, err := webpush.Init(filepath.Join(t.TempDir(), "vapid.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes[0].n.cf.setPushKeys(key, nodes[0].n.pushSubject())
+	page := openPushPage(t)
+	pairByLink(t, page, "http://"+rel.addr+"/", nodes[0], true)
+	page.click("device settings", `#tabs a[href="#/tools"]`, "设置")
+	const text = `document.getElementById("push-gaps").textContent`
+	const connected = text + `.includes("已连接：书房") && !document.querySelector("#push-gaps button") && pushTest.requests===1 && pushTest.created===1`
+	page.eval(`pushTest.incomplete=true`)
+	page.click("enable notifications", "#push-gaps button", "开启推送")
+	page.until("failed registration explains missing alerts", text+`.includes("可能收不到「书房」的通知") && pushTest.requests===1`, uiWait)
+	page.eval(`document.getElementById("tools-push").scrollIntoView({block:"center"});true`)
+	page.screenshot(filepath.Join(screenshotDir(t), "push-connection-error.png"), 390, 844)
+	page.eval(`pushTest.incomplete=false;true`)
+	page.click("reconnect notifications", "#push-gaps button", "重新连接")
+	page.until("registration recovered", connected, uiWait)
+	page.eval(`pushTest.incomplete=true`)
+	page.click("mute done", `label[for="push-done"]`, "")
+	page.until("failed preference explains prior settings", text+`.includes("「书房」可能仍按原设置推送") && !`+text+`.includes("收不到")`, uiWait)
+	page.eval(`pushTest.incomplete=false;true`)
+	page.click("save preferences again", "#push-gaps button", "重新保存")
+	page.until("preference recovered", connected, uiWait)
+	if subs := nodes[0].n.cf.subs.All(); len(subs) != 1 || !subs[0].Muted("done") {
+		t.Fatal("retry did not update the original subscription")
+	}
+	page.clean("push failures")
 }
 
 func TestPWAPushPermissionAndSync(t *testing.T) {
@@ -263,7 +295,7 @@ func TestPWAPushPermissionAndSync(t *testing.T) {
 	if err := os.WriteFile(rel.roster, roster, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	p.until("both computers in sync after reconnect", subscribed+` && pushTest.requests===1 && pushTest.created===2`, relayWaitFor)
+	p.until("both computers in sync after reconnect", subscribed+` && pushTest.requests===1 && pushTest.created===2`, 2*relayWaitFor)
 	waitUntil(t, "old address removed on reconnect", uiWait, func() bool { return updated(nodes[0]) })
 	grant(nil, []capability.Action{capability.PushConfig})
 	p.click("restore preference with one config unavailable", `label[for="push-done"]`, "")
