@@ -31,6 +31,13 @@ func cmdLoads(args []string, stdout, stderr io.Writer) int {
 // pageLoadRow is one loads.list entry as the CLI reads it (internal/node
 // metrics.go writes it).
 type pageLoadRow struct {
+	Diagnostics []struct {
+		At     int64  `json:"at"`
+		Event  string `json:"event"`
+		Page   string `json:"page"`
+		Source string `json:"source"`
+		Line   int    `json:"line"`
+	} `json:"diagnostics"`
 	At      int64  `json:"at"`
 	Device  string `json:"device"`
 	Name    string `json:"name"`
@@ -109,6 +116,13 @@ func printLoads(w io.Writer, res json.RawMessage) {
 // loadNotes is what the columns do not show.
 func loadNotes(l pageLoadRow) []string {
 	var notes []string
+	for _, fault := range l.Diagnostics {
+		detail := time.UnixMilli(fault.At).Local().Format("01-02 15:04:05") + " " + fault.Event + " " + fault.Page
+		if fault.Source != "" {
+			detail += fmt.Sprintf(" %s:%d", fault.Source, fault.Line)
+		}
+		notes = append(notes, detail)
+	}
 	if l.Hidden != nil {
 		notes = append(notes, "hidden "+(time.Duration(*l.Hidden)*time.Millisecond).Truncate(time.Second).String())
 	}

@@ -9,12 +9,149 @@ package node
 // once. Every text is made up.
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/Miks221/tether-public/web"
 )
 
 const blankWait = 12 * time.Second
+
+func TestPWADiagnosticLateScript(tester *testing.T) {
+	page := pairedHostsPage(tester)
+	page.call("Network.enable", nil)
+	page.call("Network.setBypassServiceWorker", map[string]any{"bypass": true})
+	page.call("Network.setBlockedURLs", map[string]any{"urls": []string{"*/app/diagnostics.js*"}})
+	page.navigate(page.url + "?ui=classic#/")
+	page.until("app runs independently", `location.search === "?ui=classic" && !window.tetherDiagnostics && !!document.querySelector("#conv-list .conv")`, blankWait)
+	page.call("Network.setBlockedURLs", map[string]any{"urls": []string{}})
+	page.eval(`(() => {
+		const script = document.createElement("script");
+		script.src = document.querySelector('script[src*="/diagnostics.js"]').src;
+		localStorage.setItem("tether.diag.v1", JSON.stringify({pending:[{at:1, event:"script", build:""}]}));
+		document.head.append(script);
+		return true;
+	})()`)
+	page.until("late monitor recognizes a running interface", `window.tetherDiagnostics && !window.tetherDiagnostics.pending().length && JSON.parse(localStorage.getItem("tether.diag.v1")).events.some(entry => entry.event === "ready")`, uiWait)
+}
+
+func TestPWADiagnosticOfflineShell(tester *testing.T) {
+	var fail atomic.Bool
+	handler := web.Handler()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if fail.Load() && request.URL.Path == "/" {
+			writer.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		handler.ServeHTTP(writer, request)
+	}))
+	tester.Cleanup(server.Close)
+	page := launchBrowser(tester, findBrowser(tester)).openPage(tester)
+	page.navigate(server.URL + "/")
+	page.until("worker controls the shell", `!!navigator.serviceWorker.controller`, blankWait)
+	page.eval(`(async () => {
+		for (const name of await caches.keys()) {
+			if (name.startsWith("tether-shell-")) await (await caches.open(name)).delete("/");
+		}
+		return true;
+	})()`)
+	fail.Store(true)
+	page.navigate(server.URL + "/?ui=tone")
+	page.until("fallback even without cached HTML", `document.body.innerText.includes("shell-failed") && !!document.querySelector('a[href="/index.html"]')`, blankWait)
+	page.until("failure marker is independent of the shell version", `(async () => {
+		const cache = await caches.open("tether-diagnostics-v1");
+		const marker = await (await cache.match("/.tether-shell-failure")).json();
+		return marker.at > 0 && marker.build.length === 10;
+	})()`, uiWait)
+	fail.Store(false)
+	page.navigate(server.URL + "/index.html")
+	page.until("shell failure survives return to network", `localStorage.getItem("tether.diag.v1")?.includes("shell-failed")`, blankWait)
+}
+
+func TestPWADiagnosticOldNode(tester *testing.T) {
+	page := pairedHostsPage(tester)
+	var received atomic.Bool
+	page.n.Handle("client.metrics", func(_ context.Context, _ Caller, raw json.RawMessage) (any, error) {
+		if strings.Contains(string(raw), "rejection") {
+			received.Store(true)
+		}
+		return map[string]bool{"ok": true}, nil
+	})
+	page.eval(`(() => {
+		window.dispatchEvent(new PromiseRejectionEvent("unhandledrejection", {promise:Promise.resolve(), reason:"synthetic-secret"}));
+		return true;
+	})()`)
+	page.navigate(page.url + "?ui=tone#/")
+	waitFor(tester, blankWait, received.Load)
+	page.until("old node leaves summary pending", `JSON.parse(localStorage.getItem("tether.diag.v1")).pending.some(entry => entry.event === "rejection")`, uiWait)
+	page.holds("reports exclude raw exception", `!localStorage.getItem("tether.diag.v1").includes("synthetic-secret")`)
+}
+
+func TestPWADiagnosticStartup(tester *testing.T) {
+	page := pairedHostsPage(tester)
+	page.call("Network.enable", nil)
+	page.call("Network.setBypassServiceWorker", map[string]any{"bypass": true})
+	page.call("Network.setBlockedURLs", map[string]any{"urls": []string{"*/app/app.js*"}})
+	page.navigate(page.url + "?ui=classic#/codex/synthetic-private-id")
+	page.until("standalone startup warning", `document.querySelector("#pwa-diagnostics[open]")?.textContent.includes("启动")`, 16*time.Second)
+	page.holds("startup recorded without main bundle", `!document.querySelector("#view").children.length &&
+		localStorage.getItem("tether.diag.v1").includes("startup-timeout") &&
+		!localStorage.getItem("tether.diag.v1").includes("synthetic-private-id")`)
+	page.eval(`(window.dispatchEvent(new PageTransitionEvent("pagehide")), true)`)
+	page.holds("clean exit clears launch marker", `!sessionStorage.getItem("tether.diag.start")`)
+	page.call("Network.setBlockedURLs", map[string]any{"urls": []string{}})
+	page.navigate(page.url + "?ui=tone#/tools/device")
+	page.until("settings after re-opening", `!!document.querySelector("#open-diagnostics")`, uiWait)
+	page.eval(`(() => {
+		const create = URL.createObjectURL.bind(URL);
+		URL.createObjectURL = blob => { window.diagnosticFile = blob; return create(blob); };
+		return true;
+	})()`)
+	page.click("read diagnostics", "#open-diagnostics", "查看日志")
+	page.until("diagnostic survived reopen", `document.querySelector("#pwa-diagnostics[open]")?.textContent.includes("启动超时") && !!document.querySelector("#export-diagnostics")`, uiWait)
+	var exported string
+	page.evalInto("window.diagnosticFile.text()", &exported)
+	if !json.Valid([]byte(exported)) || !strings.Contains(exported, "startup-timeout") || strings.Contains(exported, "synthetic-private-id") {
+		tester.Fatal("expected redacted, valid diagnostic export")
+	}
+	waitFor(tester, 18*time.Second, func() bool {
+		page.n.loadsMu.Lock()
+		defer page.n.loadsMu.Unlock()
+		raw, err := json.Marshal(page.n.loads)
+		return err == nil && strings.Contains(string(raw), "startup-timeout") && !strings.Contains(string(raw), "synthetic-private-id")
+	})
+}
+
+func TestPWADiagnosticBlank(tester *testing.T) {
+	page := navPage(tester)
+	page.eval(`(() => {
+		const view = document.querySelector("#view");
+		view.hidden = true;
+		window.dispatchEvent(new ErrorEvent("error", {message:"private-message", filename:location.origin+"/app/app.js?key=private-key", lineno:321}));
+		window.dispatchEvent(new PromiseRejectionEvent("unhandledrejection", {promise: Promise.resolve(), reason:"private-reason"}));
+		return true;
+	})()`)
+	page.until("independent blank view warning", `document.querySelector("#pwa-diagnostics[open]")?.textContent.includes("视图")`, 16*time.Second)
+	page.holds("only safe markers recorded", `(() => {
+		const log = localStorage.getItem("tether.diag.v1");
+		return log.includes("view-blank") && log.includes("321") && log.includes("rejection") && !log.includes("private-");
+	})()`)
+	page.holds("manual recovery does not force a reload", `document.querySelector("#view").hidden && !!document.querySelector("#retry-diagnostics")`)
+	page.until("live report accepted", `window.tetherDiagnostics.pending().length === 0`, uiWait)
+	page.n.loadsMu.Lock()
+	defer page.n.loadsMu.Unlock()
+	raw, err := json.Marshal(page.n.loads)
+	if err != nil || !strings.Contains(string(raw), "view-blank") || strings.Contains(string(raw), "private-") {
+		tester.Fatal("expected redacted live diagnostics")
+	}
+}
 
 // TestPWAReloadThenBackStaysInDocument: a conversation opened from the list,
 // then location.reload (as a new shell does), is a direct arrival in this

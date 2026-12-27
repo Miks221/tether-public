@@ -21,6 +21,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"regexp"
+	"slices"
 
 	"github.com/Miks221/tether-public/internal/capability"
 	"github.com/Miks221/tether-public/internal/protocol"
@@ -61,26 +63,64 @@ type pageMarks struct {
 	Recover *int64 `json:"recover,omitempty"` // a blank or stuck stack was put back
 }
 
+type pageFault struct {
+	At      int64  `json:"at"`
+	Event   string `json:"event"`
+	Build   string `json:"build"`
+	Page    string `json:"page"`
+	PWA     bool   `json:"pwa"`
+	Hidden  bool   `json:"hidden"`
+	Source  string `json:"source,omitempty"`
+	Line    int    `json:"line,omitempty"`
+	Column  int    `json:"column,omitempty"`
+	Bubbles int    `json:"bubbles"`
+	Images  int    `json:"images"`
+}
+
+var diagnosticBuild = regexp.MustCompile("^[0-9a-f]{10}$")
+
+func (fault pageFault) valid() bool {
+	if fault.At < 1 || fault.At > 9999999999999 || !diagnosticBuild.MatchString(fault.Build) {
+		return false
+	}
+	if !slices.Contains([]string{"startup-timeout", "view-blank", "frame-timeout", "shell-failed", "script", "style", "js", "rejection", "worker", "boot-failed", "interrupted"}, fault.Event) {
+		return false
+	}
+	if !slices.Contains([]string{"list", "conversation", "approvals", "tools", "new", "notices", "notice", "confirm", "pair", "share", "error", "other"}, fault.Page) {
+		return false
+	}
+	if !slices.Contains([]string{"", "app", "diagnostics", "ui-mode", "nav", "store", "motion", "gesture", "bubbles", "conn", "relay", "images", "sign", "keys", "markdown", "tone-components", "style", "tone", "controls"}, fault.Source) {
+		return false
+	}
+	for _, count := range []int{fault.Line, fault.Column, fault.Bubbles, fault.Images} {
+		if count < 0 || count > 1000000 {
+			return false
+		}
+	}
+	return true
+}
+
 // pageLoad is one report, as loads.list returns it.
 type pageLoad struct {
-	At      int64       `json:"at"` // unix milliseconds, the node's clock
-	Device  string      `json:"device"`
-	Name    string      `json:"name"`
-	Entry   string      `json:"entry"`              // relay | tailnet | local
-	Kind    string      `json:"kind"`               // open | resume
-	Hidden  *int64      `json:"hidden,omitempty"`   // resume: how long the page was hidden
-	Why     string      `json:"why,omitempty"`      // blank | history | bfcache: a blank stack was put back
-	Prev    string      `json:"prev,omitempty"`     // killed: the previous document had no pagehide
-	PrevVis string      `json:"prev_vis,omitempty"` // v | h: visibility at the last heartbeat
-	PrevGap *int64      `json:"prev_gap,omitempty"` // ms from that heartbeat to this open
-	PrevAge *int64      `json:"prev_age,omitempty"` // ms the previous document lived
-	Shell   *shellMarks `json:"shell,omitempty"`    // open, from the iOS shell only
-	Nav     *navMarks   `json:"nav,omitempty"`      // open only
-	T       pageMarks   `json:"t"`
+	Diagnostics []pageFault `json:"diagnostics,omitempty"`
+	At          int64       `json:"at"` // unix milliseconds, the node's clock
+	Device      string      `json:"device"`
+	Name        string      `json:"name"`
+	Entry       string      `json:"entry"`              // relay | tailnet | local
+	Kind        string      `json:"kind"`               // open | resume
+	Hidden      *int64      `json:"hidden,omitempty"`   // resume: how long the page was hidden
+	Why         string      `json:"why,omitempty"`      // blank | history | bfcache: a blank stack was put back
+	Prev        string      `json:"prev,omitempty"`     // killed: the previous document had no pagehide
+	PrevVis     string      `json:"prev_vis,omitempty"` // v | h: visibility at the last heartbeat
+	PrevGap     *int64      `json:"prev_gap,omitempty"` // ms from that heartbeat to this open
+	PrevAge     *int64      `json:"prev_age,omitempty"` // ms the previous document lived
+	Shell       *shellMarks `json:"shell,omitempty"`    // open, from the iOS shell only
+	Nav         *navMarks   `json:"nav,omitempty"`      // open only
+	T           pageMarks   `json:"t"`
 }
 
 var (
-	loadKinds   = map[string]bool{"open": true, "resume": true}
+	loadKinds   = map[string]bool{"open": true, "resume": true, "diagnostic": true}
 	navTypes    = map[string]bool{"": true, "navigate": true, "reload": true, "back_forward": true, "prerender": true}
 	loadReasons = map[string]bool{"": true, "open": true, "retry": true, "terminated": true}
 	recoverWhys = map[string]bool{"": true, "blank": true, "history": true, "bfcache": true}
@@ -101,21 +141,23 @@ func (n *Node) clientMetrics(_ context.Context, c Caller, args json.RawMessage) 
 		return nil, protocol.NewError(protocol.CodeBadRequest, "report larger than %d bytes", maxMetricsArgs)
 	}
 	var a struct {
-		Kind    string      `json:"kind"`
-		Hidden  *int64      `json:"hidden"`
-		Why     string      `json:"why"`
-		Prev    string      `json:"prev"`
-		PrevVis string      `json:"prev_vis"`
-		PrevGap *int64      `json:"prev_gap"`
-		PrevAge *int64      `json:"prev_age"`
-		Shell   *shellMarks `json:"shell"`
-		Nav     *navMarks   `json:"nav"`
-		T       pageMarks   `json:"t"`
+		Diagnostics []pageFault `json:"diagnostics,omitempty"`
+		Kind        string      `json:"kind"`
+		Hidden      *int64      `json:"hidden"`
+		Why         string      `json:"why"`
+		Prev        string      `json:"prev"`
+		PrevVis     string      `json:"prev_vis"`
+		PrevGap     *int64      `json:"prev_gap"`
+		PrevAge     *int64      `json:"prev_age"`
+		Shell       *shellMarks `json:"shell"`
+		Nav         *navMarks   `json:"nav"`
+		T           pageMarks   `json:"t"`
 	}
 	if err := decodeArgs(args, &a); err != nil {
 		return nil, err
 	}
 	load := pageLoad{At: n.now().UnixMilli(), Device: c.Device, Entry: c.Entry, Kind: a.Kind, Hidden: a.Hidden, Why: a.Why, Prev: a.Prev, PrevVis: a.PrevVis, PrevGap: a.PrevGap, PrevAge: a.PrevAge, Shell: a.Shell, Nav: a.Nav, T: a.T}
+	load.Diagnostics = a.Diagnostics
 	if load.Entry == "" {
 		load.Entry = "local"
 	}
@@ -132,14 +174,25 @@ func (n *Node) clientMetrics(_ context.Context, c Caller, args json.RawMessage) 
 	}
 	n.loadsMu.Unlock()
 	n.log.LogAttrs(context.Background(), slog.LevelInfo, "page load", load.attrs()...)
-	return map[string]bool{"ok": true}, nil
+	return map[string]bool{"ok": true, "diagnostics": true}, nil
 }
 
 // check refuses a report with a word outside its list or a number outside
 // its range.
 func (l *pageLoad) check() error {
 	if !loadKinds[l.Kind] {
-		return fmt.Errorf("kind must be open or resume")
+		return fmt.Errorf("unknown load kind")
+	}
+	if l.Kind == "diagnostic" && (len(l.Diagnostics) == 0 || l.Nav != nil || l.Shell != nil || l.Hidden != nil || l.Prev != "" || l.Why != "" || l.T != (pageMarks{})) {
+		return fmt.Errorf("diagnostic must contain only faults")
+	}
+	if len(l.Diagnostics) > 4 {
+		return fmt.Errorf("too many diagnostic events")
+	}
+	for _, fault := range l.Diagnostics {
+		if !fault.valid() {
+			return fmt.Errorf("invalid diagnostic event")
+		}
 	}
 	if !recoverWhys[l.Why] {
 		return fmt.Errorf("why must be blank, history or bfcache")
@@ -197,6 +250,9 @@ func (l *pageLoad) check() error {
 // mark that is there.
 func (l *pageLoad) attrs() []slog.Attr {
 	out := []slog.Attr{slog.String("device", logDevice(l.Device)), slog.String("entry", l.Entry), slog.String("kind", l.Kind)}
+	if len(l.Diagnostics) > 0 {
+		out = append(out, slog.Any("diagnostics", l.Diagnostics))
+	}
 	ms := func(key string, v *int64) {
 		if v != nil {
 			out = append(out, slog.Int64(key, *v))

@@ -137,6 +137,34 @@ func TestClientMetricsRefusesBadReports(t *testing.T) {
 	}
 }
 
+func TestPageFaultValidation(tester *testing.T) {
+	server, logs := newTestNode(tester)
+	caller := Caller{Remote: true, Device: "dev_AAAAAAAAAAAAAAAAAAAAAAAA", Entry: entryRelay}
+	const fault = `{"event":"view-blank","page":"conversation","build":"a12345bcde","at":1700000000000,"pwa":true,"bubbles":14,"images":2,"source":"app","line":321}`
+	report := func(body string) error {
+		_, err := server.Do(context.Background(), caller, "client.metrics", json.RawMessage(`{"kind":"diagnostic","diagnostics":[`+body+`]}`))
+		return err
+	}
+	for _, invalid := range []string{
+		"", strings.Repeat(fault+",", 4) + fault,
+		strings.Replace(fault, "view-blank", "private-message", 1),
+		strings.Replace(fault, "conversation", "private-route", 1),
+		strings.Replace(fault, "a12345bcde", "private-value", 1),
+		strings.Replace(fault, "app", "private-url", 1),
+		strings.Replace(fault, "321", "-1", 1),
+	} {
+		if !isCode(report(invalid), protocol.CodeBadRequest) {
+			tester.Fatal("accepted malformed diagnostics")
+		}
+	}
+	if err := report(fault); err != nil {
+		tester.Fatal(err)
+	}
+	if len(server.loads) != 1 || !strings.Contains(logs.String(), "view-blank") || strings.Contains(logs.String(), "private-") {
+		tester.Fatal("expected only the validated event in the log")
+	}
+}
+
 // client.metrics is granted by default; loads.list never is.
 func TestClientMetricsIsADefaultGrant(t *testing.T) {
 	if !capability.DefaultSet()[capability.ClientMetrics] {

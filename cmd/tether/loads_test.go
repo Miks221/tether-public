@@ -21,7 +21,7 @@ func TestCLILoads(t *testing.T) {
 	if _, err := n.Do(context.Background(), node.Caller{Remote: true, Device: phone.ID(), Entry: "relay"}, "client.metrics", json.RawMessage(open)); err != nil {
 		t.Fatal(err)
 	}
-	resume := `{"kind":"resume","hidden":754000,"t":{"online":420,"list":560}}`
+	resume := `{"kind":"resume","hidden":754000,"t":{"online":420,"list":560},"diagnostics":[{"event":"js","at":1700000000000,"page":"list","build":"123456789a","source":"app","line":321}]}`
 	if _, err := n.Do(context.Background(), node.Caller{Remote: true, Device: phone.ID(), Entry: "relay"}, "client.metrics", json.RawMessage(resume)); err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestCLILoads(t *testing.T) {
 	if len(lines) != 3 || !strings.HasPrefix(lines[0], "WHEN") {
 		t.Fatalf("output:\n%s", out)
 	}
-	for _, want := range []string{"test phone", "resume", "relay", "hidden 12m34s", "0.4s", "0.6s"} {
+	for _, want := range []string{"test phone", "resume", "relay", "hidden 12m34s", "0.4s", "0.6s", "js list app:321"} {
 		if !strings.Contains(lines[1], want) {
 			t.Fatalf("newest first, lacks %q: %s", want, lines[1])
 		}

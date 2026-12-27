@@ -1456,7 +1456,18 @@ function takePrevKill() {
     prev_age: clampMark(prev.at - prev.born),
   };
 }
+let diagnostics = window.tetherDiagnostics;
+let bootState = "app";
 const hbPrev = takePrevKill();
+function connectDiagnostics() {
+  diagnostics = window.tetherDiagnostics;
+  diagnostics?.record("app");
+  if (hbPrev) diagnostics?.record("unclean");
+  if (bootState === "ready") diagnostics?.ready();
+  if (bootState === "boot-failed") diagnostics?.record("boot-failed");
+}
+if (diagnostics) connectDiagnostics();
+else document.addEventListener("tether-diagnostics-ready", connectDiagnostics, { once: true });
 // a document that has ended stays ended: an unloading page fires
 // visibilitychange after pagehide, and that beat must not take the mark off.
 let hbEnded = false;
@@ -1492,6 +1503,7 @@ const metrics = {
     if (name === "list" && "online" in this.marks) this.send();
   },
   recover(why) {
+    diagnostics?.record(why);
     if (this.sent) return;
     if (!this.why && (why === "blank" || why === "history" || why === "bfcache")) this.why = why;
     this.mark("recover");
@@ -1499,8 +1511,14 @@ const metrics = {
   // state: the link of link's node changed to s
   state(link, s) {
     if (link !== cur()) return;
-    if (s === "online") this.mark("online");
-    else if (this.sent && this.backAt && performance.now() - this.backAt < RESUME_WINDOW) this.resume();
+    if (s === "online") {
+      diagnostics?.record("online");
+      this.mark("online");
+      if (this.sent && diagnostics?.pending().length) this.sendFault();
+    } else {
+      if (s !== "connecting") diagnostics?.record("offline");
+      if (this.sent && this.backAt && performance.now() - this.backAt < RESUME_WINDOW) this.resume();
+    }
   },
   visibility() {
     if (document.visibilityState === "hidden") {
@@ -1559,11 +1577,32 @@ const metrics = {
         report.prev_age = hbPrev.prev_age;
       }
     } else report.hidden = this.hidden;
-    link.call("client.metrics", report).catch((e) => {
-      if (e && e.code === "unauthorized") this.denied = true;
+    this.submit(link, report);
+  },
+  submit(link, report) {
+    const batch = diagnostics?.pending();
+    if (batch?.length) report.diagnostics = batch;
+    link.call("client.metrics", report).then(result => {
+      if (!result?.diagnostics) return;
+      diagnostics?.acknowledge(batch);
+      if (cur() !== link || this.denied) return;
+      this.diagnosticLink = link;
+      if (diagnostics?.pending().length) this.sendFault();
+    }).catch(error => {
+      if (error?.code === "unauthorized") this.denied = true;
+      else console.warn("[PWA] metrics unavailable");
+    });
+  },
+  sendFault() {
+    const link = this.diagnosticLink;
+    if (!link || this.denied || link !== cur()) return;
+    conn.later("pwa-fault", 1500, () => {
+      if (cur() === link && link.ready && !this.denied && diagnostics?.pending().length) this.submit(link, { kind: "diagnostic" });
     });
   },
 };
+document.addEventListener("tether-fault", () => metrics.sendFault());
+document.addEventListener("tether-diagnostics-ready", () => metrics.sendFault(), { once: true });
 
 // --- status bar ------------------------------------------------------------
 
@@ -3494,6 +3533,7 @@ function render() {
     // A View Transition callback can run after the next click. Never paint a stale route.
     if (revision !== routeRevision) return;
     view().dataset.page = page;
+    diagnostics?.record("route");
     if (origin === "relay" && pendingLink) renderPairConfirm();
     else if (origin === "relay" && (!paired || r.name === "pair")) renderRelayPair();
     else if (!paired) renderPair();
@@ -9876,6 +9916,7 @@ async function boot() {
     // newer shell; reload then races pairing and paints a white page.
     let claimed = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
+      diagnostics?.record("update");
       if (!claimed) {
         claimed = true;
         return;
@@ -9883,7 +9924,10 @@ async function boot() {
       reload();
     });
     try { window.__tetherNewShell = reload; } catch { /* tests call this; the page does not */ }
-    worker = navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => null);
+    worker = navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
+      diagnostics?.record("worker");
+      return null;
+    });
   }
   $("node-switch").addEventListener("click", toggleNodeMenu);
   conn.mount({ status: $("status"), bar: $("status").closest(".bar"), retry: () => cur()?.retryNow(), refresh: showStatus, say: (text) => toast(text) });
@@ -9982,12 +10026,14 @@ async function boot() {
     shown: () => links.forEach(linkShown),
   });
   render();
+  bootState = "ready";
+  diagnostics?.ready();
   await signing;
   if (keyProblem) {
     for (const l of links.splice(0)) l.close();
     render();
   }
-  if (worker) worker.then((reg) => reg && reg.update().catch(() => {}));
+  if (worker) worker.then(reg => reg && reg.update().catch(() => diagnostics?.record("worker")));
 }
 
 // Shared compact controls.
@@ -10774,7 +10820,8 @@ function motionSetting() {
     noticeTabSetting(),
     recentSetting(),
     imageSetting(),
-    attachSetting());
+    attachSetting(),
+    settingRow("diagnostics-label", "PWA 诊断", el("button", { id: "open-diagnostics", class: "btn small", type: "button", onclick: () => diagnostics ? diagnostics.show() : toast("诊断组件未加载，请重新打开页面") }, "查看日志")));
 }
 
 function appearanceSetting() {
@@ -11074,4 +11121,8 @@ function chooseWorkspace(select, trigger) {
 }
 
 initializeAppearance();
-boot();
+boot().catch(() => {
+  bootState = "boot-failed";
+  diagnostics?.record("boot-failed");
+  console.error("[PWA] boot failed");
+});

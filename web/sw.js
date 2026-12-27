@@ -13,6 +13,7 @@
 
 const V = "@@v@@";
 const CACHE = "tether-shell-" + V;
+const DIAGNOSTICS = "tether-diagnostics-v1";
 const IMAGES = "tether-images-v1"; // the pictures of conversations (images.js), kept across versions
 const VERSIONED = [
   "/app/activity.js",
@@ -22,6 +23,7 @@ const VERSIONED = [
   "/app/bubbles.js",
   "/app/conn.js",
   "/app/devices.js",
+  "/app/diagnostics.js",
   "/app/dom.js",
   "/app/dropdown.js",
   "/app/e2e.js",
@@ -94,10 +96,45 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMAGES).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== IMAGES && k !== DIAGNOSTICS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
+
+async function shellAttempt(task, timeout) {
+  let timer;
+  try {
+    return await Promise.race([task(), new Promise(resolve => { timer = setTimeout(() => resolve(null), timeout); })]);
+  } catch {
+    console.warn("[PWA] shell read failed");
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function serveShell(request, url) {
+  const cached = await shellAttempt(() => caches.match(url.href, { cacheName: CACHE }), 4000);
+  if (cached) return cached;
+  const response = await shellAttempt(() => fetch(request, { cache: "no-store" }), 20000);
+  if (response?.ok) {
+    const copy = response.clone();
+    caches.open(CACHE).then(cache => cache.put(url.href, copy)).catch(() => console.warn("[PWA] shell cache write failed"));
+    return response;
+  }
+  const navigation = request.mode === "navigate" && url.pathname === "/";
+  if (navigation || url.pathname === "/app/diagnostics.js") {
+    await shellAttempt(async () => {
+      const cache = await caches.open(DIAGNOSTICS);
+      await cache.put("/.tether-shell-failure", new Response(JSON.stringify({ at: Date.now(), build: V })));
+    }, 1000);
+  }
+  if (!navigation) return response || Response.error();
+  return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>tether</title><h2>页面暂时无法加载</h2><p>请检查网络后再试。诊断代码：shell-failed</p><a href="/index.html">重新打开 tether</a></html>', {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" },
+  });
+}
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
@@ -106,19 +143,7 @@ self.addEventListener("fetch", (event) => {
   url.hash = "";
   if (event.request.mode === "navigate" && url.pathname === "/") url.search = "";
   if (!SHELL_URLS.has(url.href)) return;
-  event.respondWith(
-    caches.match(url.href).then(
-      (cached) =>
-        cached ||
-        fetch(event.request, { cache: "no-store" }).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(url.href, copy));
-          }
-          return res;
-        }),
-    ),
-  );
+  event.respondWith(serveShell(event.request, url));
 });
 // Web Push from the node: {t, id, s, n, nd} and nothing else (no titles or
 // text; the page reads the request end to end). nd is the computer that
