@@ -42,6 +42,8 @@ type rollout struct {
 	settings    ModelSettings
 	turn        string
 	endedTurn   string
+	failure     *TurnFailure
+	readOnly    bool
 	pendingWork bool
 	ended       string        // how the last turn ended: "completed", "aborted", "error", "" when none has
 	resumable   bool          // the last turn stopped midway: aborted, or failed on an error worth a retry
@@ -79,6 +81,9 @@ type record struct {
 type payload struct {
 	Type             string          `json:"type"`
 	TurnID           string          `json:"turn_id"`
+	Role             string          `json:"role"`
+	WillRetry        bool            `json:"willRetry"`
+	NativeRetry      bool            `json:"will_retry"`
 	LastAgentMessage string          `json:"last_agent_message"`
 	CompletedAtMs    int64           `json:"completed_at_ms"`
 	Item             json.RawMessage `json:"item"`
@@ -125,6 +130,7 @@ func (f *rollout) update() error {
 		f.calls, f.last = nil, protocol.Activity{}
 		f.endedTurn, f.pendingWork = "", false
 		f.settings = ModelSettings{}
+		f.failure, f.readOnly = nil, false
 		f.cites, f.marked = nil, nil
 	}
 	f.size = st.Size()
@@ -174,12 +180,18 @@ func (f *rollout) parse(line []byte) {
 		var ctx struct {
 			Type    string `json:"type"`
 			Payload struct {
-				Model  string `json:"model"`
-				Effort string `json:"effort"`
+				TurnID  string `json:"turn_id"`
+				Model   string `json:"model"`
+				Effort  string `json:"effort"`
+				Sandbox struct {
+					Type string `json:"type"`
+				} `json:"sandbox_policy"`
 			} `json:"payload"`
 		}
 		if json.Unmarshal(line, &ctx) == nil && ctx.Type == "turn_context" {
 			f.settings = ModelSettings{Model: ctx.Payload.Model, Effort: ctx.Payload.Effort}
+			f.readOnly = !f.generating || f.turn != ctx.Payload.TurnID || (ctx.Payload.Sandbox.Type != "workspace-write" && ctx.Payload.Sandbox.Type != "danger-full-access")
+			f.failure = nil
 			return
 		}
 	}
@@ -194,6 +206,9 @@ func (f *rollout) parse(line []byte) {
 		return
 	}
 	if rec.Type == "response_item" {
+		if rec.Payload.Role == "user" {
+			f.failure = nil
+		}
 		f.responseItem(rec.Payload)
 		return
 	}
@@ -204,12 +219,23 @@ func (f *rollout) parse(line []byte) {
 		return
 	}
 	switch rec.Payload.Type {
+	case "user_message", "thread_rolled_back":
+		f.failure = nil
 	case "task_started":
+		f.readOnly = true
+		f.failure = nil
 		f.endedTurn, f.pendingWork = "", false
 		f.generating, f.turn, f.ended, f.resumable = true, rec.Payload.TurnID, "", false
 		f.calls, f.last = nil, protocol.Activity{}
 	case "task_complete", "turn_aborted":
 		if f.turn == "" || rec.Payload.TurnID == "" || rec.Payload.TurnID == f.turn {
+			if rec.Payload.Type == "turn_aborted" || rec.Payload.TurnID != f.endedTurn {
+				f.failure = nil
+			}
+			if f.generating && f.turn != "" && rec.Payload.TurnID == f.turn && rec.Payload.Type == "task_complete" && !rec.Payload.WillRetry && !rec.Payload.NativeRetry {
+				at, _ := time.Parse(time.RFC3339Nano, rec.Timestamp)
+				f.failure = failureOf(rec.Payload.Error, at)
+			}
 			f.endedTurn = rec.Payload.TurnID
 			if f.endedTurn == "" {
 				f.endedTurn = f.turn
@@ -245,6 +271,9 @@ func (f *rollout) parse(line []byte) {
 			}
 		}
 		if b, ok := bubble(it, f.line, at); ok {
+			if b.Role == "user" {
+				f.failure = nil
+			}
 			if b.Role == "assistant" {
 				f.pendingWork = explicitContinuation(b.Text)
 			}

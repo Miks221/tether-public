@@ -183,7 +183,8 @@ function convNotice(m, id) {
   const pc = str(m.pc, 64);
   const ti = str(m.ti, 64);
   const stuck = m.t === "error" && QUEUE_STUCK[m.r];
-  const status = m.t === "error" && m.r === "limit" ? "自动续跑已达上限" : stuck ? "排队的消息没发出" : m.t === "ask" && m.r === "approval" ? "对话要你批准" : CONV_TITLES[m.t];
+  const status = m.t === "error" && m.r === "billing" ? "账单或余额异常，已停止自动续跑" :
+    m.t === "error" && m.r === "limit" ? "自动续跑已达上限" : stuck ? "排队的消息没发出" : m.t === "ask" && m.r === "approval" ? "对话要你批准" : CONV_TITLES[m.t];
   // the title says which app and what happened in fixed words; the conversation, why and the computer go under it
   const title = `${host[0]} · ${status}`;
   const origin = m.t === "ask" && CONV_HOSTS[m.o];

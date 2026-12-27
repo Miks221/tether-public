@@ -54,6 +54,7 @@ func TestServiceWorkerOpensAConfirmOnItsComputer(t *testing.T) {
 		"/#/c/c2",
 		"/#/codex/x2",
 		"/#/kiro/k1",
+		"/#/codex/b1",
 	}
 	if len(got.Shown) != len(want) {
 		t.Fatalf("notifications: %+v", got.Shown)
@@ -83,6 +84,9 @@ func TestServiceWorkerOpensAConfirmOnItsComputer(t *testing.T) {
 	}
 	if got.Shown[7].Body != "由 Codex 对话发起" {
 		t.Fatalf("an origin without a title: %+v", got.Shown[7])
+	}
+	if got.Shown[8].Title != "Codex · 账单或余额异常，已停止自动续跑" {
+		t.Fatalf("unexpected billing notification: %+v", got.Shown[8])
 	}
 	if len(got.Opened) != 1 || !strings.Contains(got.Opened[0], "#/confirm/"+node+"/dingduty%3Aa1%3A1") || strings.Contains(got.Opened[0], "机密") {
 		t.Fatalf("tap opened %q", got.Opened)
@@ -125,6 +129,7 @@ async function push(data) {
   await push({ t: "ask", id: "conv:cursor:c2", h: "cursor", c: "c2", r: "approval" });
   await push({ t: "ask", id: "conv:codex:x2", h: "codex", c: "x2", r: "approval", o: "cursor", ot: "fix the build", pc: "desktop-demo" });
   await push({ t: "ask", id: "conv:kiro:k1", h: "kiro", c: "k1", o: "codex" });
+  await push({ t: "error", id: "conv:codex:b1", h: "codex", c: "b1", r: "billing" });
   let p = Promise.resolve();
   self.listeners.notificationclick({
     notification: { data: shown[0], close() {} },

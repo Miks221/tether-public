@@ -654,7 +654,7 @@ func fakeAppServer() {
 			ready = true
 		case "model/list":
 			fakeModelList(out, m.ID, m.Params, ready, mode)
-		case "thread/resume", "thread/queue/add":
+		case "thread/resume", "thread/queue/add", "thread/queue/list", "thread/turns/list":
 			fakeManaged(out, m.ID, m.Method, m.Params, mode)
 		case "thread/start":
 			var p map[string]any
@@ -674,6 +674,7 @@ func fakeAppServer() {
 			}})
 		case "turn/start":
 			var p struct {
+				Trigger       string `json:"turnTrigger"`
 				SandboxPolicy struct {
 					Type          string   `json:"type"`
 					WritableRoots []string `json:"writableRoots"`
@@ -688,6 +689,10 @@ func fakeAppServer() {
 				} `json:"input"`
 			}
 			_ = json.Unmarshal(m.Params, &p)
+			if strings.HasPrefix(mode, "retry") && (p.Input == nil || len(p.Input) != 0 || p.Trigger != "resume_interrupted_task") {
+				out.Encode(map[string]any{"id": m.ID, "error": map[string]any{"message": "unexpected retry input"}})
+				continue
+			}
 			if want := os.Getenv("TETHER_FAKE_WANT_IMAGE"); want != "" && (len(p.Input) != 2 || p.Input[0].Type != "text" || p.Input[1].Type != "localImage" || p.Input[1].Path != want) {
 				out.Encode(map[string]any{"id": m.ID, "error": map[string]any{"message": fmt.Sprintf("turn input %+v", p.Input)}})
 				continue

@@ -22,11 +22,12 @@ import (
 )
 
 const (
-	permInfo     = "cursor.info"
-	permSession  = "cursor.session"
-	permPatch    = "cursor.patch"
-	permActivity = "cursor.activity"
-	permAccounts = "accounts"
+	permInfo       = "cursor.info"
+	permSession    = "cursor.session"
+	permPatch      = "cursor.patch"
+	permActivity   = "cursor.activity"
+	permCodexRetry = "codex.retry"
+	permAccounts   = "accounts"
 
 	riskRead   = "read"
 	riskChange = "change"
@@ -149,8 +150,11 @@ func (m *Manifest) validate() error {
 	}
 	seenPerm := map[string]bool{}
 	for _, p := range m.Permissions {
-		if p != permInfo && p != permSession && p != permPatch && p != permAccounts && p != permActivity {
-			return fmt.Errorf("permission %q is not one of cursor.info, cursor.session, cursor.patch, accounts, cursor.activity", p)
+		if p == permCodexRetry && m.Mode != modeService {
+			return errors.New("codex.retry requires service mode")
+		}
+		if p != permInfo && p != permSession && p != permPatch && p != permAccounts && p != permActivity && p != permCodexRetry {
+			return fmt.Errorf("permission %q is not one of cursor.info, cursor.session, cursor.patch, accounts, cursor.activity, codex.retry", p)
 		}
 		if seenPerm[p] {
 			return fmt.Errorf("permission %q is repeated", p)

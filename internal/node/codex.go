@@ -58,6 +58,7 @@ type codexHost struct {
 	runs    sync.WaitGroup  // first turns and their hand-offs
 	gen     map[string]bool // generating, as the watcher last saw it
 	since   int64           // newest thread update the watcher has seen (unix ms)
+	retries map[string]*codexRetry
 
 	models      []codexModel // Codex's model list, read at modelsAt
 	modelsAt    time.Time
@@ -73,7 +74,8 @@ func newCodexHost(cfg config.Codex, now time.Time) *codexHost {
 	return &codexHost{
 		paths: paths, canResume: sync.OnceValue(paths.SupportsResume), disabled: cfg.Disabled, retry: 30 * time.Second,
 		firsts: map[string]firstTurn{}, created: map[string]bool{}, gen: map[string]bool{},
-		since: now.Add(-codexLookback).UnixMilli(), send: make(chan struct{}, 1),
+		retries: map[string]*codexRetry{},
+		since:   now.Add(-codexLookback).UnixMilli(), send: make(chan struct{}, 1),
 	}
 }
 
@@ -288,6 +290,7 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 		return nil, err
 	}
 	options := codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics)}
+	n.cancelCodexRetry(a.ID)
 	if _, in := n.codexFirst(a.ID); in {
 		if a.Immediate {
 			reply, handled, err := n.codexSteer(ctx, c, a.ID, a.Text, options)
@@ -455,6 +458,7 @@ func (n *Node) codexContinue(ctx context.Context, caller Caller, args json.RawMe
 	if err != nil {
 		return nil, err
 	}
+	n.cancelCodexRetry(a.ID)
 	busy := protocol.NewError(protocol.CodeUnavailable, "Codex is busy with this conversation or has messages waiting; nothing was sent")
 	if _, in := n.codexFirst(a.ID); in {
 		return nil, busy
@@ -1089,6 +1093,7 @@ func (n *Node) codexInterrupt(ctx context.Context, _ Caller, args json.RawMessag
 	if !codex.ValidID(a.ID) {
 		return nil, protocol.NewError(protocol.CodeBadRequest, "invalid Codex conversation id")
 	}
+	n.cancelCodexRetry(a.ID)
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	if a.Handback != nil {
@@ -1178,6 +1183,7 @@ func (n *Node) codexTick(ctx context.Context) {
 		}
 	}
 	h.mu.Unlock()
+	n.runDueCodexRetries()
 	watched = append(watched, n.activeIn(hostCodex)...) // an end judged by a send still clears the activity
 	changed, err := r.Changed(ctx, since)
 	if err != nil {
@@ -1222,6 +1228,8 @@ func (n *Node) codexTick(ctx context.Context) {
 			n.hq.turnBegan(id, n.now())
 		case !gen && prev:
 			n.codexEnd(r, t) // judges the end, then clears h.gen
+		case !gen && st.Failure != nil:
+			n.observeCodexFailure(t, st)
 		}
 		doing[id] = codexActivity(st, gen)
 	}

@@ -186,6 +186,8 @@ type State struct {
 	Generating  bool
 	TurnID      string // the turn in progress
 	EndedTurn   string
+	Failure     *TurnFailure
+	ReadOnly    bool
 	PendingWork bool
 	LastRow     int64  // rowid of the newest message
 	Ended       string // how the last turn ended: "completed", "aborted" (turn_aborted), "error" (the end line carried an error), "" when none has
@@ -208,6 +210,10 @@ func (r *Reader) State(t Thread) (State, error) {
 	st := State{Generating: f.generating, TurnID: f.turn, Ended: f.ended, Resumable: f.resumable && !f.generating, Activity: f.activity()}
 	st.Settings = f.settings
 	st.EndedTurn, st.PendingWork = f.endedTurn, f.pendingWork
+	if f.offset == f.size {
+		st.Failure = f.failure
+	}
+	st.ReadOnly = f.readOnly
 	if n := len(f.bubbles); n > 0 {
 		st.LastRow = f.bubbles[n-1].RowID
 	}

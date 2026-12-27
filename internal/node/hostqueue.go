@@ -1038,7 +1038,15 @@ func (n *Node) codexEnd(r *codex.Reader, t codex.Thread) {
 	n.EmitData(protocol.EventConversation, t.ID, map[string]any{"type": "codex", "generating": false, "last_rowid": st.LastRow})
 	switch st.Ended {
 	case "error":
-		n.convPush(webpush.KindError, hostCodex, t.ID, "")
+		n.hq.mu.Lock()
+		stopped := n.hq.stopMarks[t.ID] != 0
+		n.hq.mu.Unlock()
+		if stopped {
+			n.cancelCodexRetry(t.ID)
+		}
+		if !n.observeCodexFailure(t, st) {
+			n.convPush(webpush.KindError, hostCodex, t.ID, "")
+		}
 	case "aborted":
 	default:
 		n.convPush(webpush.KindDone, hostCodex, t.ID, st.EndedTurn)
@@ -1052,6 +1060,7 @@ func (n *Node) codexEnd(r *codex.Reader, t codex.Thread) {
 // codexQueueDeliver sends a queued item the way codex.conversation.send
 // does, in the shared delivery slot.
 func (n *Node) codexQueueDeliver(ctx context.Context, conv string, it queue.Item) error {
+	n.cancelCodexRetry(conv)
 	pics, err := n.queuedPictures(hostCodex, it)
 	if err != nil {
 		return err

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 var (
 	ErrModelRefused = errors.New("codex: model or effort refused")
 	ErrActiveWriter = errors.New("codex: another client owns this thread")
+	ErrRetryChanged = errors.New("codex: retry no longer eligible")
 	ErrUnconfirmed  = errors.New("codex: no confirmation after dispatch")
 	ErrSteerOptions = errors.New("codex: live input cannot change turn settings or execution policy")
 )
@@ -100,6 +102,60 @@ type Delivery struct {
 	SubmissionID string
 }
 
+func (turn *FirstTurn) checkRetryQueue(ctx context.Context, id string) error {
+	raw, err := turn.call(ctx, "thread/queue/list", map[string]any{"threadId": id, "limit": 1})
+	if err != nil {
+		return fmt.Errorf("check Codex queue: %w", err)
+	}
+	var queue struct {
+		Data []json.RawMessage `json:"data"`
+		Next *string           `json:"nextCursor"`
+	}
+	if json.Unmarshal(raw, &queue) != nil || queue.Data == nil || len(queue.Data) != 0 || queue.Next != nil {
+		return ErrRetryChanged
+	}
+	return nil
+}
+
+type RetryDeferred struct {
+	Until time.Time
+}
+
+func (deferred *RetryDeferred) Error() string { return "codex: retry deferred by upstream" }
+
+var ErrRetryBilling = errors.New("codex: retry stopped for billing")
+
+func retryDirective(failure *TurnFailure) error {
+	if failure == nil {
+		return ErrRetryChanged
+	}
+	if failure.Kind == "billing" {
+		return ErrRetryBilling
+	}
+	if until := failure.At.Add(failure.RetryAfter); failure.RetryAfter > 0 && until.After(time.Now()) {
+		return &RetryDeferred{Until: until}
+	}
+	return nil
+}
+
+func (turn *FirstTurn) checkRetryTurn(ctx context.Context, id, expected string, failedAt time.Time) error {
+	raw, err := turn.call(ctx, "thread/turns/list", map[string]any{"threadId": id, "limit": 1, "sortDirection": "desc", "itemsView": "notLoaded"})
+	if err != nil {
+		return fmt.Errorf("check last Codex turn: %w", err)
+	}
+	var page struct {
+		Data []struct {
+			ID     string          `json:"id"`
+			Status string          `json:"status"`
+			Error  json.RawMessage `json:"error"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(raw, &page) != nil || len(page.Data) != 1 || page.Data[0].ID != expected || page.Data[0].Status != "failed" {
+		return ErrRetryChanged
+	}
+	return retryDirective(failureOf(page.Data[0].Error, failedAt))
+}
+
 // ResumeTurn uses only the indexed thread ID. ctx bounds the handshakes;
 // once acknowledged, the managed turn lives with the node, not the caller.
 // Empty text is reserved for Resume, never for a queued user message.
@@ -127,6 +183,13 @@ func ResumeTurn(ctx, life context.Context, p Paths, t Thread, cwd, text string, 
 	}
 	f.Kill()
 	<-f.done
+	var refused *serverError
+	if opt.RetryTurn != "" && errors.As(err, &refused) {
+		detail, _ := json.Marshal(refused.message)
+		if directive := retryDirective(failureOf(detail, time.Now())); directive != nil {
+			return nil, receipt, directive
+		}
+	}
 	return nil, receipt, err
 }
 

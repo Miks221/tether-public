@@ -81,11 +81,14 @@ type rpcReply struct {
 // field keeps what the conversation has, for a new one what the owner's
 // config.toml says.
 type TurnOptions struct {
-	Execution string
-	Model     string
-	Effort    string
-	Images    []string // local picture files sent with the text
-	NoQueue   bool     // time-sensitive origin messages must start now or not at all
+	RetryTurn    string
+	FailedAt     time.Time
+	StillCurrent func() bool
+	Execution    string
+	Model        string
+	Effort       string
+	Images       []string // local picture files sent with the text
+	NoQueue      bool     // time-sensitive origin messages must start now or not at all
 	// Decide answers an approval or question from the app-server. Nil declines
 	// at once. It may block until ctx ends; a non-nil error leaves the
 	// request unanswered (the turn ended, or it was settled somewhere else).
@@ -301,6 +304,14 @@ func (f *FirstTurn) begin(ctx context.Context, cwd, text string, opt TurnOptions
 	if err := f.initialize(ctx, existing.ID != ""); err != nil {
 		return err
 	}
+	if opt.RetryTurn != "" {
+		if existing.ID == "" || text != "" || len(opt.Images) != 0 || opt.StillCurrent == nil || !opt.StillCurrent() {
+			return ErrRetryChanged
+		}
+		if err := f.checkRetryQueue(ctx, existing.ID); err != nil {
+			return err
+		}
+	}
 	params := map[string]any{"cwd": cwd}
 	method := "thread/start"
 	if existing.ID != "" {
@@ -326,6 +337,9 @@ func (f *FirstTurn) begin(ctx context.Context, cwd, text string, opt TurnOptions
 		return fmt.Errorf("codex: app-server: %s gave no thread id", method)
 	}
 	if existing.ID != "" && (!started.matches(existing, cwd) || !policy.matches(started)) {
+		if opt.RetryTurn != "" {
+			return ErrRetryChanged
+		}
 		return errors.New("codex: app-server: unexpected resumed thread or policy")
 	}
 	if existing.ID == "" && !policy.matches(started) {
@@ -358,6 +372,20 @@ func (f *FirstTurn) begin(ctx context.Context, cwd, text string, opt TurnOptions
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if opt.RetryTurn != "" {
+		if len(started.Thread.Status.Flags) != 0 {
+			return ErrRetryChanged
+		}
+		if err := f.checkRetryTurn(ctx, existing.ID, opt.RetryTurn, opt.FailedAt); err != nil {
+			return err
+		}
+		if err := f.checkRetryQueue(ctx, existing.ID); err != nil {
+			return err
+		}
+		if !opt.StillCurrent() || ctx.Err() != nil {
+			return ErrRetryChanged
+		}
 	}
 	res, err = f.call(ctx, "turn/start", turnParams)
 	if err != nil {

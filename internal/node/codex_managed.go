@@ -173,6 +173,9 @@ func (server *Node) codexHandback(ctx context.Context, id, turn string) (any, er
 func (n *Node) codexResume(ctx context.Context, t codex.Thread, text string, opt codex.TurnOptions) (codex.Delivery, error) {
 	ws, err := n.codexWorkspace(codex.PlainPath(t.Cwd))
 	if err != nil {
+		if opt.RetryTurn != "" {
+			return codex.Delivery{}, codex.ErrRetryChanged
+		}
 		return codex.Delivery{}, err
 	}
 	h := n.codex
@@ -185,6 +188,8 @@ func (n *Node) codexResume(ctx context.Context, t codex.Thread, text string, opt
 		h.endFirst(t.ID)
 		h.runs.Done()
 		switch {
+		case opt.RetryTurn != "" && err != nil:
+			return d, err
 		case errors.Is(err, codex.ErrActiveWriter):
 			return d, codex.ErrActiveWriter
 		case errors.Is(err, codex.ErrModelRefused):

@@ -9,6 +9,8 @@ import (
 func TestRetryableEnd(t *testing.T) {
 	for raw, want := range map[string]bool{
 		`null`: false,
+		`{"message":"stream disconnected before completion: idle timeout waiting for SSE","codex_error_info":"other"}`:                 true,
+		`{"message":"unexpected status 403 Forbidden: INSUFFICIENT_BALANCE","codex_error_info":{"http_connection_failed":{}}}`:         false,
 		`{"message":"x","codex_error_info":"serverOverloaded"}`:                                                                        true,
 		`{"message":"x","codex_error_info":"internal_server_error"}`:                                                                   true,
 		`{"message":"x","codex_error_info":{"responseStreamDisconnected":{"httpStatusCode":null}}}`:                                    true,

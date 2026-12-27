@@ -21,6 +21,10 @@ const (
 
 func main() {
 	p := pluginsdk.New()
+	p.OnCodexFailure(func(failure pluginsdk.CodexFailure) time.Duration {
+		note("codex.failure " + failure.Kind)
+		return time.Duration(failure.Attempt) * 5 * time.Second
+	})
 	p.OnActivity(func(_ context.Context, a pluginsdk.Activity) {
 		note(a.Conversation + " " + a.Kind + " " + a.Tool)
 	})

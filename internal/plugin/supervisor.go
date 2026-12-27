@@ -232,6 +232,7 @@ func (m *Manager) boot(id string) (*process, error) {
 		return nil, errStopped
 	}
 	rt.proc = p
+	rt.started = m.now()
 	rt.status = statusRunning
 	rt.reason = ""
 	m.subscribeLocked(rt, p)

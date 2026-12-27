@@ -66,6 +66,31 @@ func fakeManaged(out *json.Encoder, id json.RawMessage, method string, params js
 		deny("wrong thread")
 		return
 	}
+	if method == "thread/queue/list" {
+		items := []any{}
+		if mode == "retry-queued" {
+			items = append(items, map[string]string{"id": "waiting"})
+		}
+		out.Encode(map[string]any{"id": id, "result": map[string]any{"data": items}})
+		return
+	}
+	if method == "thread/turns/list" {
+		last := map[string]any{"id": "failed", "status": "failed", "error": map[string]string{"message": "stream closed"}}
+		switch mode {
+		case "retry-new":
+			last["id"] = "new"
+		case "retry-active":
+			last["status"] = "inProgress"
+		case "retry-aborted":
+			last["status"] = "interrupted"
+		case "retry-billing":
+			last["error"] = map[string]string{"message": "billing_error"}
+		case "retry-wait":
+			last["error"] = map[string]string{"message": "try again in 1 hour"}
+		}
+		out.Encode(map[string]any{"id": id, "result": map[string]any{"data": []any{last}}})
+		return
+	}
 	if method == "thread/queue/add" {
 		if !strings.HasPrefix(mode, "writer") || len(p.Input) != 1 || p.Input[0].Text != "hello" || p.Client == "" {
 			deny("unexpected queue")
@@ -118,6 +143,30 @@ func TestCodexManagedResume(t *testing.T) {
 		return ResumeTurn(ctx, t.Context(), p, thread, cwd, text, opt)
 	}
 	opt := TurnOptions{Model: "provider/alpha", Effort: "max"}
+	retry := TurnOptions{RetryTurn: "failed", StillCurrent: func() bool { return true }, NoQueue: true}
+	retry.FailedAt = time.Now()
+	var deferred *RetryDeferred
+	if _, _, err := run("retry-wait", "", retry); !errors.As(err, &deferred) || !deferred.Until.Equal(retry.FailedAt.Add(time.Hour)) {
+		t.Fatalf("missed latest wait: %v", err)
+	}
+	if _, _, err := run("retry-billing", "", retry); !errors.Is(err, ErrRetryBilling) {
+		t.Fatalf("missed latest billing: %v", err)
+	}
+	for _, mode := range []string{"retry-queued", "retry-new", "retry-active", "retry-aborted"} {
+		if _, _, err := run(mode, "", retry); !errors.Is(err, ErrRetryChanged) {
+			t.Fatalf("%s: %v", mode, err)
+		}
+	}
+	continued, receipt, err := run("retry", "", retry)
+	if err != nil || continued == nil || receipt.TurnID != "t1" {
+		t.Fatalf("auto resume: %+v %v", receipt, err)
+	}
+	waitDone(t, continued)
+	checks := 0
+	retry.StillCurrent = func() bool { checks++; return checks == 1 }
+	if _, _, err := run("retry", "", retry); !errors.Is(err, ErrRetryChanged) || checks != 2 {
+		t.Fatalf("cancel during handshake: %v", err)
+	}
 	f, d, err := run("resume", "hello", opt)
 	if err != nil || f == nil || f.ThreadID() != idB || d.TurnID != "t1" || d.SubmissionID != "" {
 		t.Fatalf("resume %+v %v", d, err)

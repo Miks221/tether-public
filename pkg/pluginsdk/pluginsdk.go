@@ -29,6 +29,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"time"
 )
 
 const maxLine = 1 << 20
@@ -115,6 +116,19 @@ type Plugin struct {
 	units    map[string]TransformFunc
 	after    func(context.Context)
 	activity func(context.Context, Activity)
+	retry    func(CodexFailure) time.Duration
+}
+
+type CodexFailure struct {
+	Kind         string `json:"kind"`
+	Attempt      int    `json:"attempt"`
+	RetryAfterMS int64  `json:"retry_after_ms"`
+}
+
+func (p *Plugin) OnCodexFailure(fn func(CodexFailure) time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.retry = fn
 }
 
 // Activity is a transient state replacement, not an audit log. Sequence
@@ -222,6 +236,16 @@ func (p *Plugin) RunIO(in io.Reader, out io.Writer) error {
 			continue
 		}
 		switch msg.Method {
+		case "codex.failure":
+			var failure CodexFailure
+			p.mu.Lock()
+			handler := p.retry
+			p.mu.Unlock()
+			if handler == nil || json.Unmarshal(msg.Params, &failure) != nil || failure.Attempt < 1 {
+				s.reply(msg.ID, nil, errors.New("invalid codex.failure"))
+				continue
+			}
+			s.reply(msg.ID, handler(failure).Milliseconds(), nil)
 		case "cursor.activity":
 			if notifications == nil || len(msg.ID) != 0 {
 				continue

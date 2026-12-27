@@ -46,6 +46,7 @@ func TestManifestValidation(t *testing.T) {
 		{"enum without values", ok + "[[action.param]]\nname = \"k\"\ntype = \"enum\"\n"},
 		{"pattern on int", ok + "[[action.param]]\nname = \"n\"\ntype = \"int\"\npattern = \"[0-9]\"\n"},
 		{"unknown exec os", ok + "[exec]\nfreebsd = \"bin/plug\"\n"},
+		{"retry on demand", strings.Replace(ok, "cursor.info", "codex.retry", 1)},
 	}
 	// The absolute-exec replacement only matches the windows sample. On other
 	// GOOS the line is different, so that case is rewritten below when needed.

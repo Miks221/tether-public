@@ -59,6 +59,7 @@ type instance struct {
 	loop     bool
 	inflight int
 	proc     *process
+	started  time.Time
 	sem      chan struct{}
 	idle     *time.Timer
 }

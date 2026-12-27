@@ -9,12 +9,15 @@ type executionPolicy struct {
 	reviewer string
 	network  bool
 	full     bool
+	readOnly bool
 }
 
 func executionFor(mode string) (executionPolicy, error) {
 	policy := executionPolicy{approval: "on-request", reviewer: "user"}
 	switch mode {
 	case "", "standard":
+	case "read-only":
+		policy.readOnly = true
 	case "network":
 		policy.network = true
 	case "auto":
@@ -35,7 +38,9 @@ func (policy executionPolicy) applyThread(params map[string]any, questions bool)
 	if questions {
 		config["features.default_mode_request_user_input"] = true
 	}
-	if policy.full {
+	if policy.readOnly {
+		params["sandbox"] = "read-only"
+	} else if policy.full {
 		params["sandbox"] = "danger-full-access"
 	} else {
 		params["sandbox"] = "workspace-write"
@@ -46,6 +51,9 @@ func (policy executionPolicy) applyThread(params map[string]any, questions bool)
 }
 
 func (policy executionPolicy) sandbox() map[string]any {
+	if policy.readOnly {
+		return map[string]any{"type": "readOnly", "networkAccess": false}
+	}
 	if policy.full {
 		return map[string]any{"type": "dangerFullAccess"}
 	}
@@ -57,6 +65,9 @@ func (policy executionPolicy) matches(reply threadReply) bool {
 	sandbox := reply.Sandbox
 	if reply.Approval != policy.approval || reply.Reviewer != policy.reviewer || len(sandbox.Writable) != 0 {
 		return false
+	}
+	if policy.readOnly {
+		return sandbox.Type == "readOnly" && (sandbox.Network == nil || !*sandbox.Network)
 	}
 	if policy.full {
 		return sandbox.Type == "dangerFullAccess" && sandbox.Network == nil

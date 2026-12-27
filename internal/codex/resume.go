@@ -14,7 +14,7 @@ import (
 var (
 	retryableKinds   = map[string]bool{"serveroverloaded": true, "policycapacityunavailable": true, "internalservererror": true}
 	retryableObjects = map[string]bool{"httpconnectionfailed": true, "responsestreamconnectionfailed": true, "responsestreamdisconnected": true, "responsetoomanyfailedattempts": true}
-	retryableOther   = regexp.MustCompile(`(?i)\bmodel\s+is\s+temporarily\s+unavailable\b|^stream\s+disconnected\s+before\s+completion:\s*we['\x{2019}]re\s+currently\s+processing\s+too\s+many\s+requests\b`)
+	retryableOther   = regexp.MustCompile(`(?i)\bmodel\s+is\s+temporarily\s+unavailable\b|^stream\s+disconnected\s+before\s+completion:\s*(?:idle timeout waiting for SSE|we['\x{2019}]re\s+currently\s+processing\s+too\s+many\s+requests)\b`)
 	accountLimit     = regexp.MustCompile(`(?i)\b(?:usage|quota|rate[\s_-]+limit(?:s|ed|ing)?|billing|credits?)\b`)
 )
 
@@ -24,7 +24,7 @@ func errorKind(s string) string { return strings.ToLower(strings.ReplaceAll(s, "
 // retryableEnd reports whether a turn's end error is one worth resuming
 // after.
 func retryableEnd(raw json.RawMessage) bool {
-	if !turnFailed(raw) {
+	if !turnFailed(raw) || billingFailure.Match(raw) {
 		return false
 	}
 	var e struct {
