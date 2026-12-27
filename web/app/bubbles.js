@@ -241,12 +241,22 @@ function refreshRun(run, host) {
 
 // groupNodes turns bubbles into the nodes of a thread: a message is a node,
 // a run of RUN_MIN tool calls or more one closed run, fewer plain rows.
-export function groupNodes(bubbles, host = "cursor") {
+export function groupNodes(bubbles, host = "cursor", confirmed) {
   const nodes = [];
   for (let i = 0; i < bubbles.length; ) {
     if (!isTool(bubbles[i])) {
       const node = bubbleNode(bubbles[i], host);
-      if (node) nodes.push(node);
+      const echo = confirmed?.get(bubbles[i]);
+      if (echo && node) {
+        echo.removeAttribute("data-echo");
+        echo.removeAttribute("data-send-state");
+        echo.removeAttribute("data-submission");
+        echo.removeAttribute("aria-busy");
+        echo.removeAttribute("title");
+        echo.classList.remove("motion-item");
+        echo.replaceChildren(...node.childNodes);
+        nodes.push(echo);
+      } else if (node) nodes.push(node);
       i += 1;
       continue;
     }
@@ -263,7 +273,7 @@ export function groupNodes(bubbles, host = "cursor") {
 // whose words its tool calls are). Tool calls at the start of them continue
 // what the thread ends in: its last run grows, and the plain rows at its
 // end (one or two) become a run once there are enough of them.
-export function appendBubbles(thread, bubbles) {
+export function appendBubbles(thread, bubbles, confirmed) {
   const prev = thread.lastElementChild;
   const host = hostOfThread(thread);
   let lead = 0;
@@ -284,11 +294,13 @@ export function appendBubbles(thread, bubbles) {
       } else thread.append(...fresh);
     } else thread.append(...(fresh.length >= RUN_MIN ? [toolRun(fresh, host)] : fresh));
   }
-  thread.append(...groupNodes(bubbles.slice(lead), host));
+  thread.append(...groupNodes(bubbles.slice(lead), host, confirmed));
   markTurnEnds(thread);
   const added = [];
   for (let n = prev ? prev.nextElementSibling : thread.firstElementChild; n; n = n.nextElementSibling) added.push(n);
-  return added;
+  if (!confirmed?.size) return added;
+  const reused = new Set(confirmed.values());
+  return added.filter(node => !reused.has(node));
 }
 
 // prependBubbles adds older bubbles at the start of a thread. Tool calls at

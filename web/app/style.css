@@ -626,7 +626,13 @@ main:is(#view,.view):has(> .composer,> .launch-preview) { display:flex; flex-dir
 .bubble.assistant { padding:0; color:var(--color-ink); }
 .bubble.user[data-send-state] { position:relative; }
 .bubble.user[data-send-state]::after { content:""; display:block; height:2px; margin-top:6px; border-radius:1px; background:currentColor; opacity:.35; transform-origin:left; }
-.bubble.user[data-send-state="sending"]::after { animation:send-progress 1.2s ease-in-out infinite alternate; }
+.thread[data-host=codex] .bubble.user[data-send-state]:not([data-send-state="uncertain"])::after {
+  position:absolute;
+  inset:auto 10px 3px;
+  margin:0;
+  background:var(--color-action);
+}
+.bubble.user[data-send-state][aria-busy=true]::after { animation:send-progress 1.2s ease-in-out infinite alternate; }
 .bubble.user[data-send-state="sent"]::after { opacity:.15; }
 .bubble.user[data-send-state="uncertain"]::after { content:"待确认"; height:auto; background:none; opacity:1; font-size:11px; color:var(--cursor-text-tertiary); }
 @keyframes send-progress { from { transform:scaleX(.2); opacity:.2; } to { transform:scaleX(.8); opacity:.5; } }
@@ -635,8 +641,8 @@ main:is(#view,.view):has(> .composer,> .launch-preview) { display:flex; flex-dir
 .queue-receipt { min-width:0; padding:8px 10px; border:1px solid var(--color-bubble-border); border-radius:var(--radius-bubble); background:var(--color-bubble); }
 .queue-receipt-label { display:block; font-size:11px; line-height:16px; color:var(--cursor-text-tertiary); }
 .queue-receipt .text { margin:2px 0 0; font-size:12px; line-height:18px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:72px; overflow:auto; }
-:root[data-motion="reduce"] .bubble.user[data-send-state="sending"]::after { animation:none; transform:scaleX(.5); }
-@media (prefers-reduced-motion:reduce) { .bubble.user[data-send-state="sending"]::after { animation:none; transform:scaleX(.5); } }
+:root[data-motion="reduce"] .bubble.user[data-send-state][aria-busy=true]::after { animation:none; transform:scaleX(.5); }
+@media (prefers-reduced-motion:reduce) { .bubble.user[data-send-state][aria-busy=true]::after { animation:none; transform:scaleX(.5); } }
 
 /* Activity rows: Cursor's sentence, a verb and then its details, one line, no box. The verb is a step
    brighter than the details; while the work is in progress the verb alone carries Cursor's shimmer. */
@@ -703,7 +709,7 @@ main:is(#view,.view):has(> .composer,> .launch-preview) { display:flex; flex-dir
    picked, in its place), then the chips. The thread scrolls behind them; a long card scrolls inside itself,
    at most a third of the phone's height. */
 .thread-dock { display:flex; flex-direction:column; flex:none; align-items:stretch; gap:var(--space-1-5); min-width:0; min-height:0; margin-top:var(--space-2); }
-.thread-dock:not(:has(.queue:not([hidden]), .kin:not([hidden]))) { display:none; }
+.thread-dock:not(:has(.queue:not([hidden]), .kin:not([hidden]), .send-receipts:not([hidden]))) { display:none; }
 .thread-dock > .queue { flex:1 1 auto; width:100%; min-width:0; min-height:0; margin-top:0; max-height:34dvh; overflow:auto; }
 .thread-dock > .kin { flex:none; width:100%; min-width:0; margin-top:0; }
 .kin { position:relative; display:flex; flex-direction:column; flex:none; gap:var(--space-1-5); min-width:0; max-width:100%; }

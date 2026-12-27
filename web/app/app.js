@@ -4758,7 +4758,7 @@ function prefetchThreads(link, list, host) {
         if (!link.node.id || (current?.id === id && current?.host === host)) return; // the open one keeps its own page
         const now = store.threadOf(localStorage, link.node.id, id, host);
         if (now && now.updatedAt >= updated) return; // a newer page was cached meanwhile
-        store.putThread(localStorage, link.node.id, id, { title: String(c.title || ""), bubbles: page.bubbles || [], lastRow: page.next_after_rowid || 0, nextBefore: page.next_before_rowid || 0, updatedAt: updated, syncedAt: Date.now() }, host);
+        store.putThread(localStorage, link.node.id, id, { title: String(c.title || ""), bubbles: page.bubbles || [], lastRow: page.next_after_rowid || 0, nextBefore: page.next_before_rowid || 0, updatedAt: updated, syncedAt: Date.now(), receipts: now?.receipts }, host);
       })
       .catch((e) => {
         if (e.code === "unauthorized" || e.code === "unsupported") link.noPrefetch.add(host);
@@ -5785,6 +5785,12 @@ async function renderConversation(host, id) {
       try {
         r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(h.immediateSend ? { immediate: true } : {}), ...(h.cursorQueue ? { with_cursor: true } : {}) });
       } catch (err) {
+        if (host === "codex" && !echo.hasAttribute("data-echo")) {
+          holdDraft = null;
+          pics?.clear();
+          saveDraft();
+          return;
+        }
         if (err?.maybeDelivered || (host === "codex" && /may have gone out/i.test(nodeRaw(err)))) {
           paintEchoState(echo, "uncertain");
           keepThread(state, true);
@@ -5833,11 +5839,12 @@ async function renderConversation(host, id) {
         : r?.how === "stop" ? "已停下当前回复，这条接着发出"
         : r?.how === "queue" ? "已发出"
         : r?.cursor_queue ? "已在 Cursor 排队"
-        : r?.codex_queue ? "已进入 Codex 桌面队列，等待启动。此轮提问请在电脑上回答"
+        : r?.codex_queue ? ""
         : r?.waiting_for_writer ? "已在 Tether 排队，桌面端释放对话后按所选设置发送"
         : queued ? `已排队，第 ${r.position} 位`
         : "已发送";
-      toast(said + (picker ? picker.sent(queued, choice) : ""));
+      const modelNote = picker ? picker.sent(queued, choice) : "";
+      if (said) toast(said + modelNote);
       if (short && !short.mark.hidden) short.paint();
       if (h.queue) loadQueue(state);
       // a message that went at once reaches the host's history a moment later (Cursor's hooks say when); a queued
@@ -6447,9 +6454,15 @@ function dropEcho(state, node) {
 }
 
 function paintEchoState(node, status) {
+  if (!node.hasAttribute("data-echo")) return;
   node.dataset.sendState = status;
-  node.setAttribute("aria-busy", status === "sending" ? "true" : "false");
-  node.title = { sending: "发送中", sent: "已发送，等待会话记录", uncertain: "发送状态待确认，请勿重复发送" }[status] || "";
+  node.setAttribute("aria-busy", String(status === "sending" || status === "queued"));
+  node.title = {
+    sending: "发送中",
+    queued: "已在 Codex 排队，等待回显",
+    sent: "已发送，等待会话记录",
+    uncertain: "发送状态待确认，请勿重复发送",
+  }[status] || "";
 }
 
 function queueEcho(state, node, receipt) {
@@ -6458,13 +6471,22 @@ function queueEcho(state, node, receipt) {
   echo.queueId = receipt.item_id || "";
   echo.nativeQueue = receipt.codex_queue === true;
   echo.queued = true;
+  node.dataset.submission = echo.queueId;
+  if (echo.nativeQueue) {
+    paintEchoState(node, "queued");
+    for (const delay of [1200, 4000]) {
+      setTimeout(() => {
+        if (current === state && state.loaded && state.link.ready && state.echoes.includes(echo)) pullNew(state);
+      }, delay);
+    }
+    return;
+  }
   node.className = "queue-receipt";
   node.removeAttribute("data-send-state");
   node.removeAttribute("aria-busy");
   node.title = "";
-  node.dataset.submission = echo.queueId;
   node.replaceChildren(
-    el("span", { class: "queue-receipt-label" }, echo.nativeQueue ? "在 Codex 排队" : "已排队"),
+    el("span", { class: "queue-receipt-label" }, "已排队"),
     el("p", { class: "text" }, echo.text),
   );
   state.sendReceipts.append(node);
@@ -6474,7 +6496,7 @@ function queueEcho(state, node, receipt) {
 
 function restoreEchoes(state) {
   for (const echo of state.echoes) {
-    const target = echo.queued ? state.sendReceipts : state.thread;
+    const target = echo.queued && !echo.nativeQueue ? state.sendReceipts : state.thread;
     if (!echo.node.isConnected && target) target.append(echo.node);
   }
   if (state.sendReceipts) state.sendReceipts.hidden = !state.sendReceipts.children.length;
@@ -6493,9 +6515,14 @@ function settleEchoes(state, bubbles, loose = false) {
   loose = loose && state.host !== "codex";
   const taken = new Set();
   const used = new Set();
+  const confirmed = new Map();
   const claim = (bi, ei) => {
     used.add(bi);
     taken.add(ei);
+    const bubble = bubbles[bi];
+    const echo = state.echoes[ei];
+    if (state.host !== "codex" || echo.node.parentElement !== state.thread) return;
+    confirmed.set(bubble, echo.node);
   };
   const textOf = (b) => (typeof b.text === "string" ? b.text.trim() : "");
   bubbles.forEach((b, bi) => {
@@ -6525,6 +6552,7 @@ function settleEchoes(state, bubbles, loose = false) {
   }
   if (state.sendReceipts) state.sendReceipts.hidden = !state.sendReceipts.children.length;
   if (taken.size) keepThread(state);
+  return confirmed;
 }
 
 // loadThread subscribes to the open conversation and reads its last page,
@@ -6568,10 +6596,10 @@ async function loadThread(state) {
     fillAsks(state, bubbles);
     const sig = threadSignature(bubbles);
     const changed = sig !== state.paintedSig || !thread.children.length;
-    settleEchoes(state, bubbles, true); // the host may store a send other than as typed: the next new user row is it
+    const confirmed = settleEchoes(state, bubbles, true);
     if (changed) {
       state.tail.caughtUp(); // the page read is the history as it stands: steps shown ahead of it are in it, or gone
-      thread.replaceChildren(...groupNodes(bubbles, host));
+      thread.replaceChildren(...groupNodes(bubbles, host, confirmed));
       markTurnEnds(thread);
       if (bubbles.length === 0) thread.append(el("p", { class: "empty page-empty" }, "这个对话还没有已保存的消息"));
       restoreEchoes(state);
@@ -7010,7 +7038,7 @@ async function settleOpen(state) {
       state.paintedSig = null;
       state.olderStale = true;
     }
-    settleEchoes(state, bubbles, true);
+    const confirmed = settleEchoes(state, bubbles, true);
     dropAskDrafts(state, bubbles);
     restoreAnswered(state, page);
     fillAsks(state, bubbles);
@@ -7018,7 +7046,7 @@ async function settleOpen(state) {
     const repaint = sig !== state.paintedSig;
     if (repaint) {
       state.tail.caughtUp(); // the page read is the history as it stands: steps shown ahead of it are in it, or gone
-      thread.replaceChildren(...groupNodes(bubbles, host));
+      thread.replaceChildren(...groupNodes(bubbles, host, confirmed));
       markTurnEnds(thread);
       if (bubbles.length === 0) thread.append(el("p", { class: "empty page-empty" }, "这个对话还没有已保存的消息"));
       restoreEchoes(state);
@@ -7114,7 +7142,7 @@ function pullNew(state) {
       // A read that went out before the first one landed (an event came first) is answered with the
       // latest page, which the first read has shown: only what is past the last row shown is new.
       const fresh = (page.bubbles || []).filter((b) => !(b.rowid <= state.lastRow));
-      settleEchoes(state, fresh, true);
+      const confirmed = settleEchoes(state, fresh, true);
       dropAskDrafts(state, fresh);
       restoreAnswered(state, page);
       fillAsks(state, fresh);
@@ -7124,7 +7152,7 @@ function pullNew(state) {
         state.tail.caughtUp(); // the history has the turn's bubbles now: the steps shown ahead of it go
         thread.querySelector(".empty")?.remove();
         clearStops(thread);
-        const added = appendBubbles(thread, fresh);
+        const added = appendBubbles(thread, fresh, confirmed);
         if (was && state.threadReady) riseIn(added);
         // a reader at the newest line stays at it; one who scrolled up is not pulled down, and is shown the way
         if (was) revealNewest(thread);
