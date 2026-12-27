@@ -184,7 +184,7 @@
     background:var(--segment-active);
     box-shadow:var(--segment-shadow);
   }
-  .settings-tabs { width:100%; display:grid; grid-auto-columns:minmax(0,1fr); overflow:visible; }
+  .status-tabs.settings-tabs { position:relative; width:100%; display:grid; grid-auto-columns:minmax(0,1fr); overflow:visible; background:transparent; }
   .settings-tabs > .status-tab { padding-inline:0; }
   .status-host-tabs { overflow:visible; }
   .new-chat-target .launch-host,.list-head .list-hosts { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; }
@@ -199,8 +199,10 @@
   .list-head .host-segment:is([data-host=antigravity],[data-host=claude]) { --host-tab-width:96px; }
   .list-head .host-segment > span:not(.host-mark) { width:100%; min-width:0; padding-inline:8px; }
   .list-head .list-hosts-shell { --segment-inset:var(--control-inset); }
-  .list-head .list-hosts-shell::before {
+  .list-head .list-hosts-shell::before,.settings-tabs::before {
     content:"";
+    position:absolute;
+    pointer-events:none;
     inset:50% 0 auto;
     height:calc(var(--control-height) + 2 * var(--control-visual-inset));
     transform:translateY(-50%);

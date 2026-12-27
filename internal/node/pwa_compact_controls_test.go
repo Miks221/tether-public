@@ -110,12 +110,18 @@ func TestPWACompactControls(tester *testing.T) {
 				palette = "dark"
 			}
 			page.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-color-scheme", "value": palette}}})
-			for _, width := range []int{1280, 694, 390, 320} {
+			for _, width := range []int{1280, 694, 665, 390, 320} {
 				page.desktop = width > 690
 				page.viewport(width, 824)
 				page.eval(toneLayoutReady)
 				page.until(fmt.Sprintf("%s %s %d compact geometry", theme, palette, width), geometry, uiWait)
-				if width == 694 || width == 390 {
+				page.holds("settings rail matches home", `(() => {
+                  const bar=document.querySelector('.settings-tabs'),style=getComputedStyle(bar),surface=getComputedStyle(bar,'::before');
+                  return style.backgroundImage==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&
+                    surface.content==='""'&&surface.height==='34px'&&surface.borderRadius==='9px'&&
+                    surface.backgroundColor!=='rgba(0, 0, 0, 0)'&&surface.pointerEvents==='none';
+                })()`)
+				if width == 694 || width == 665 || width == 390 {
 					page.eval(`document.getElementById('view').scrollTop=0; true`)
 					page.screenshot(filepath.Join(screenshotDir(tester), fmt.Sprintf("compact-%s-%s-%d.png", theme, palette, width)), width, 824)
 				}
