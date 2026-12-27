@@ -7,6 +7,7 @@
 - [正式发布与安装包](https://github.com/Miks221/tether-public/releases/latest)
 - [安装、部署与更新手册](install/README.md)
 - [从源码构建及发布](文档/操作手册/发布维护.md)
+- [界面组件规范](文档/参考资料/界面组件规范.md)
 - [已知问题与测试例外](文档/参考资料/已知问题.md)
 
 | 平台 | 安装包 | 包含架构 |

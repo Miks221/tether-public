@@ -19,7 +19,7 @@ import { attachments, nextWarnMB, warnMB } from "./attach.js";
 import { mountPluginSection } from "./plugins.js";
 import { appendBubbles, askDoneNode, bubbleNode, copyText, groupNodes, liveTail, markTitle, markTurnEnds, partialLine, prependBubbles, sourceShift, toggleRow } from "./bubbles.js";
 import { acceptsActivity, activityRow, activityWords, hostCounts, hostMark, markSeen, nextRecentHours, paintActivity, recentHours, toolKind, workDots, workMark } from "./activity.js";
-import { el, shortWhen, switchField, uiIcon } from "./dom.js";
+import { actionButton, actionGroup, el, iconButton, settingRow, shortWhen, switchField, uiIcon } from "./dom.js";
 import { isApprovalNotice, mountApprovals, paintApprovals } from "./approvals.js";
 import { classicTree, desktopLayout, toneElement, toneEnabled, toneTree } from "./tone-components.js";
 import { menuSelect } from "./dropdown.js";
@@ -9224,7 +9224,7 @@ function selfDeviceSection(link) {
   if (!dev || !dev.id) return null;
   const label = el("span", { id: "self-device-label", title: dev.name || "设备" }, dev.name || "设备");
   const err = el("p", { class: "form-error", role: "alert" });
-  const input = el("input", { id: "self-note", "aria-label": "设备名称", value: dev.name || "", maxlength: "64", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "done" });
+  const input = el("input", { id: "self-note", class: "compact-input", "aria-label": "设备名称", value: dev.name || "", maxlength: "64", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "done" });
   const paint = (row) => {
     label.textContent = deviceLabel(row || { name: state.device.name });
     label.title = label.textContent;
@@ -9356,10 +9356,10 @@ function renderTools(tab = "") {
   const restartCard = el("section", { id: "tools-restart", class: "tools-danger-card" },
     el("h2", {}, "重启应用"),
     el("p", { class: "hint" }, "正在生成的回复会中断。"),
-    el("div", { class: "row" }, ...HOST_IDS.filter(id => HOSTS[id].actions.restart).map(id => {
+    actionGroup("重启应用", HOST_IDS.filter(id => HOSTS[id].actions.restart).map(id => {
       const host = hostOf(id);
-      return el("button", {
-        id: "tools-" + id + "-restart", class: "btn danger", type: "button", "data-needs-node": true,
+      return actionButton("重启 " + host.label, {
+        id: "tools-" + id + "-restart", variant: "danger", "data-needs-node": true,
         onclick: async (event) => {
           const button = event.currentTarget;
           const confirmed = await askConfirm(`重启「${link.node.name || "当前电脑"}」上的 ${host.label}？正在生成的回复会中断。`, { title: "重启应用", accept: "确认重启" });
@@ -9372,8 +9372,8 @@ function renderTools(tab = "") {
             else if (cur() === link) void loadHostStatus(link, id, false);
           });
         },
-      }, "重启 " + host.label);
-    })));
+      });
+    }), { balanced: true }));
   view().replaceChildren(
     el("h1", {}, "设置"),
     settingsTabs(),
@@ -9794,7 +9794,7 @@ function paintPatchNotice(status) {
   if (line) line.textContent = adapterLine(status);
   const title = box.querySelector(".patch-alert-title");
   if (title) title.textContent = status?.adapter?.patched ? "补丁有问题" : "还没打补丁";
-  const apply = box.querySelector("[data-patch-apply]");
+  const apply = box.querySelector("[data-patch-apply] .action-label");
   if (apply) apply.textContent = (status?.adapter?.patched) ? "重新打补丁" : "打补丁";
   box.hidden = !patchNeedsNotice(status);
 }
@@ -9821,9 +9821,9 @@ function patchAlert(link, dev, status) {
   return el("details", { class: "patch-alert", hidden: !patchNeedsNotice(status) },
     el("summary", { class: "patch-alert-title" }, status?.adapter?.patched ? "补丁有问题" : "还没打补丁"),
     line,
-    el("div", { class: "row" },
-      el("button", { class: "btn", type: "button", onclick: (e) => busy(e.currentTarget, async () => { const r = await run("verify"); toast(r.verified ? "补丁完好" : r.patched ? "补丁有问题，可以重新打" : "还没打补丁"); }) }, "检查"),
-      el("button", { class: "btn", type: "button", "data-patch-apply": true, onclick: async (e) => { const button = e.currentTarget; if (await askConfirm("给电脑上的 Cursor 打补丁？会换一把新的桥密钥。")) busy(button, async () => {
+    actionGroup("补丁操作", [
+      actionButton("检查", { onclick: (e) => busy(e.currentTarget, async () => { const r = await run("verify"); toast(r.verified ? "补丁完好" : r.patched ? "补丁有问题，可以重新打" : "还没打补丁"); }) }),
+      actionButton(status?.adapter?.patched ? "重新打补丁" : "打补丁", { "data-patch-apply": true, onclick: async (e) => { const button = e.currentTarget; if (await askConfirm("给电脑上的 Cursor 打补丁？会换一把新的桥密钥。")) busy(button, async () => {
         const r = await run("apply");
         if (!r.verified) throw new Error("补丁写入了，但校验没过");
         if (!button.isConnected || cur() !== link) return;
@@ -9831,7 +9831,8 @@ function patchAlert(link, dev, status) {
           const s = await link.call(hostOf("cursor").actions.restart, {});
           toast(`Cursor 已重启（pid ${s.pid}）`);
         } else toast("补丁已写入，下次重启 Cursor 生效");
-      }); } }, status?.adapter?.patched ? "重新打补丁" : "打补丁")),
+      }); } }),
+    ]),
     out);
 }
 
@@ -10092,11 +10093,6 @@ async function boot() {
   if (worker) worker.then(reg => reg && reg.update().catch(() => diagnostics?.record("worker")));
 }
 
-// Shared compact controls.
-function iconButton(button,name,label) {
-  button.classList.add('icon-button'); button.setAttribute('aria-label',label); button.title=label;
-  button.replaceChildren(uiIcon(name)); return button;
-}
 function closeLocalDialog(dialog,value) {
   if(dialog.dataset.closing) return;
   dialog.dataset.closing='true';
@@ -10881,7 +10877,7 @@ function motionSetting() {
 }
 
 function appearanceSetting() {
-  const control = el("fieldset", { id: "appearance", class: "host-segments", "aria-labelledby": "appearance-label" });
+  const control = el("fieldset", { id: "appearance", class: "host-segments" });
   const current = document.documentElement.dataset.appearance || "system";
   for (const [value, label, icon] of [["system", "自动（跟随系统）", "monitor"], ["light", "日间", "sun"], ["dark", "夜间", "moon"]]) {
     const radio = el("input", { type: "radio", name: "appearance", value, "aria-label": label });
@@ -10899,13 +10895,6 @@ document.addEventListener("tether-appearance-changed", () => {
     radio.checked = radio.value === document.documentElement.dataset.appearance;
   }
 });
-
-function settingRow(id, title, control) {
-  return el("div", { class: "setting-item" },
-    el("div", { class: "motion-setting-row" },
-      control.tagName === "FIELDSET" ? el("span", { id, class: "motion-setting-label" }, title)
-        : el("label", { id, class: "motion-setting-label", for: control.id }, title), control));
-}
 
 function noticeTabSetting() {
   const control = el("button", { id: "notice-tab", class: "motion-toggle", type: "button", role: "switch", "aria-checked": String(noticeTabOn()), "aria-labelledby": "notice-tab-setting-label" }, el("span", { class: "switch-track", "aria-hidden": "true" }, el("span", { class: "switch-thumb" })));

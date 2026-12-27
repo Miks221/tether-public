@@ -1238,14 +1238,6 @@ dialog.duty-zoom img { display:block; max-width:100%; max-height:80dvh; margin:0
 #self-device .form-error { grid-column:1/-1; margin:0; }
 #self-device .form-error:empty,.motion-setting-row .hint:empty { display:none; }
 .self-note-form { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:4px; align-items:center; width:208px; max-width:100%; min-width:0; min-height:44px; margin:0; }
-#self-note {
-  width:100%; min-width:0; margin:0; min-height:var(--note-height,24px); padding:0 5px; border-radius:var(--radius-sm);
-  background:color-mix(in srgb,var(--cursor-base) 3%,transparent); font-size:var(--note-size,var(--text-13)); line-height:var(--cursor-line-height-base);
-}
-#self-note:not(:focus,:hover) { border-color:var(--color-line); }
-@media (max-width:570px), (pointer:coarse) {
-  .self-note-form { --note-height:32px; --note-size:16px; }
-}
 #tools-group-device .setting-control {
   flex:none; min-width:44px; min-height:44px; padding:0; border:0; border-radius:var(--radius-sm);
   background:transparent; box-shadow:none; color:var(--color-ink-2);
@@ -1267,7 +1259,6 @@ dialog.duty-zoom img { display:block; max-width:100%; max-height:80dvh; margin:0
 .setting-item { padding-block:3px; }
 .setting-item + .setting-item { border-top:1px solid var(--color-line); }
 .setting-item label { cursor:pointer; }
-#tools-restart .row { flex-wrap:wrap; }
 .setting-item > .motion-setting-row { margin-top:0; }
 .push-checks { display:flex; flex-direction:column; margin-top:var(--space-2); }
 .share-item { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); padding:var(--space-2-5) 0; }

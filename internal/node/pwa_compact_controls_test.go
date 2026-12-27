@@ -154,12 +154,69 @@ func TestPWACompactControls(tester *testing.T) {
 	}
 }
 
+func TestPWARestartActionGroup(tester *testing.T) {
+	page := pairedHostsPage(tester)
+	for _, theme := range []string{"classic", "tone"} {
+		page.navigate(page.url + "?ui=" + theme + "#/tools/maintenance")
+		page.until("restart controls ready", `document.querySelectorAll('#tools-restart .btn.danger').length===5 && `+still, uiWait)
+		for _, palette := range []string{"dark", "light"} {
+			page.scheme(palette)
+			for _, width := range []int{390, 320, 360, 430, 540, 665, 1060} {
+				page.desktop = width > 690
+				page.viewport(width, 824)
+				page.eval(toneLayoutReady)
+				page.eval(`document.querySelector('#tools-restart').scrollIntoView({block:'center'});true`)
+				if width == 390 || width == 320 || width == 665 {
+					page.screenshot(filepath.Join(screenshotDir(tester), fmt.Sprintf("restart-%s-%s-%d.png", theme, palette, width)), width, 824)
+				}
+				page.holds(fmt.Sprintf("%s %s %d balanced restart actions", theme, palette, width), `(() => {
+                  const group=document.querySelector('#tools-restart .row'),buttons=[...group.querySelectorAll('.btn')];
+                  if(group.getAttribute('role')!=='group'||group.getAttribute('aria-label')!=='重启应用'||buttons.length!==5) return false;
+                  const box=group.getBoundingClientRect(),narrow=box.width<=480;
+                  const rows=new Map();
+                  for(const button of buttons) {
+                    const rect=button.getBoundingClientRect(),top=Math.round(rect.top);
+                    if(rect.height!==(narrow?34:26)||rect.left<box.left-0.5||rect.right>box.right+0.5||button.scrollWidth>button.clientWidth+1) return false;
+                    const range=document.createRange();range.selectNodeContents(button);
+                    if(range.getBoundingClientRect().height>20) return false;
+                    if(!rows.has(top)) rows.set(top,[]);
+                    rows.get(top).push(rect);
+                    if(innerWidth<=690 && ![-21,21].every(offset=>button.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2+offset)))) return false;
+                  }
+                  const last=buttons.at(-1),before=last.getBoundingClientRect();
+                  for(const state of ['loading','success','error']) {
+                    last.dataset.state=state;
+                    const after=last.getBoundingClientRect(),indicator=getComputedStyle(last,'::after');
+                    const visible=getComputedStyle(last.querySelector('.action-label')).opacity==='1';
+                    const stable=after.width===before.width&&after.height===before.height&&after.top===before.top&&indicator.position==='absolute'&&indicator.content!=='none';
+                    delete last.dataset.state;
+                    if(!stable||visible!==(state!=='loading')) return false;
+                  }
+                  if(!narrow) return rows.size===1;
+                  const lines=[...rows.values()];
+                  return lines.map(line=>line.length).join(',')===(box.width<280?'2,2,1':'3,2') &&
+                    lines.every((line,index)=>Math.abs(line[0].left-box.left)<1&&Math.abs(line.at(-1).right-box.right)<1&&
+                      line.every(rect=>Math.abs(rect.width-line[0].width)<1)&&(!index||line[0].top-lines[index-1][0].top===44));
+                })()`)
+			}
+		}
+		page.click("preview restart", "#tools-antigravity-restart", "")
+		page.until("confirm names application", `document.querySelector('.confirm-dialog[open] #confirm-message')?.textContent.includes('Antigravity')`, uiWait)
+		page.click("cancel restart", ".confirm-dialog button", "取消")
+		page.until("dialog closed", `!document.querySelector('.confirm-dialog')`, uiWait)
+		page.noAction()
+		page.clean("restart controls " + theme)
+	}
+}
+
 func TestPWACompactActionButtons(tester *testing.T) {
 	page := pairedHostsPage(tester)
 	for _, theme := range []string{"classic", "tone"} {
 		page.navigate(page.url + "?ui=" + theme + "#/tools/runtime")
-		page.until("patch controls ready", `!!document.querySelector('.patch-alert:not([hidden]) [data-patch-apply]')&&`+still, uiWait)
+		page.until("patch controls ready", `!!document.querySelector('#execution-mode .menu-select-trigger')&&!!document.querySelector('.patch-alert:not([hidden]) [data-patch-apply]')&&`+still, uiWait)
+		page.eval(toneLayoutReady)
 		page.click("expand patch details", ".patch-alert summary", "")
+		page.until("patch actions visible", `document.querySelector('.patch-alert[open] [data-patch-apply]')?.checkVisibility()`, uiWait)
 		page.eval(`(() => {
       const fixture=document.createElement('div');fixture.id='action-button-fixture';fixture.className='row';
       for(const [name,variant,state] of [['primary','primary',''],['danger','danger',''],['small','small',''],['loading','','loading'],['error','','error'],['success','','success'],['disabled','primary','']]) {

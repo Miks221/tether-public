@@ -18,6 +18,32 @@ export function el(tag, attrs, ...children) {
   return toneElement(node);
 }
 
+export function actionButton(label, { variant = "", ...attrs } = {}) {
+  return el("button", { type: "button", ...attrs, class: ["btn", variant, attrs.class].filter(Boolean).join(" ") },
+    el("span", { class: "action-label" }, label));
+}
+
+export function actionGroup(label, buttons, { balanced = false } = {}) {
+  return el("div", { class: balanced ? "row action-group action-group-balanced" : "row action-group",
+    role: "group", "aria-label": label }, ...buttons);
+}
+
+export function iconButton(button, name, label) {
+  button.classList.add("icon-button");
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.replaceChildren(uiIcon(name));
+  return button;
+}
+
+export function settingRow(id, title, control) {
+  const group = control.tagName === "FIELDSET";
+  if (group) control.setAttribute("aria-labelledby", id);
+  return el("div", { class: "setting-item" },
+    el("div", { class: "motion-setting-row" },
+      el(group ? "span" : "label", { id, class: "motion-setting-label", for: group ? undefined : control.id }, title), control));
+}
+
 export function switchField(input, text, attrs = {}) {
   input.setAttribute("role", "switch");
   input.classList.add("switch-input");
