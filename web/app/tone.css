@@ -163,6 +163,7 @@
   input[type=radio]:checked { background-image:radial-gradient(circle,var(--tone-ink-on-primary) 0 3px,transparent 3.5px); }
   label { display:block; font-size:14px; font-weight:500; }
   .tone-textarea { resize:vertical; }
+  .tone-textarea.queue-edit { min-height:32px; padding:4px 6px; max-height:8em; resize:none; }
   .tone-select-trigger { min-width:0; max-width:100%; width:auto; }
   .workspace-control .workspace-trigger { width:100%; text-align:left; }
   .menu-select-menu { max-width:calc(100vw - 24px); }

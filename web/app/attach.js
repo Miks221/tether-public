@@ -295,6 +295,9 @@ export function attachments({ host, conversation, call, cap, confirm, tell, chan
     uploading: () => items.some((it) => it.state === "uploading"),
     failed: () => items.some((it) => it.state === "failed"),
     ids: () => items.filter((it) => it.state === "done").map((it) => it.id),
+    sent(ids) {
+      for (const item of [...items]) if (ids.includes(item.id)) drop(item, false);
+    },
     // clear empties the strip once a send has taken the pictures (the node
     // keeps them for the message), or when the view goes (leaving: the node
     // forgets the ones never sent)

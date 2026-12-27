@@ -1050,7 +1050,8 @@ func (n *Node) queueEdit(ctx context.Context, _ Caller, args json.RawMessage) (a
 		return nil, protocol.NewError(protocol.CodeBadRequest, "no such queue item")
 	}
 	var a struct {
-		Text string `json:"text"`
+		Text     string  `json:"text"`
+		Expected *string `json:"expected_text"`
 	}
 	if err := decodeArgs(args, &a); err != nil {
 		return nil, err
@@ -1064,7 +1065,10 @@ func (n *Node) queueEdit(ctx context.Context, _ Caller, args json.RawMessage) (a
 	if n.cursorQueuedWindow(conv, item) != nil {
 		return nil, protocol.NewError(protocol.CodeBadRequest, "queued in Cursor on the computer: only delete")
 	}
-	items, err := n.Queue.Edit(conv, item, a.Text)
+	items, err := n.Queue.EditIfCurrent(conv, item, a.Text, a.Expected)
+	if errors.Is(err, queue.ErrEditConflict) {
+		return nil, protocol.NewError(protocol.CodeBadRequest, "queue message changed during edit")
+	}
 	return n.queueResult(conv, items, err, queueWantsCursor(args))
 }
 

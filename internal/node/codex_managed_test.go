@@ -60,6 +60,11 @@ func TestCodexManagedQueueAndReservation(t *testing.T) {
 	if err == nil || deliveryFailure(err, queue.Item{Model: "a/model"}) != "model_refused" {
 		t.Fatal(err)
 	}
+	_, err = doCodex(t, n, "codex.conversation.send", map[string]any{"id": codexIdle, "text": "override", "model": "b/model", "immediate": true})
+	wantCode(t, err, "unavailable", "live input requires a shared desktop")
+	if n.Queue.Len(codexIdle) != 0 || calls != 2 {
+		t.Fatal("late writer conflict retried or queued")
+	}
 	res, err := send("native", "")
 	if err != nil || !strings.Contains(string(res), `"codex_queue":true`) || strings.Contains(string(res), `"sent":true`) || !n.hq.awaitingTurn(codexIdle, n.now()) {
 		t.Fatalf("native %s %v", res, err)
@@ -69,7 +74,7 @@ func TestCodexManagedQueueAndReservation(t *testing.T) {
 	}
 	res, err = send("later", "b/model")
 	wantQueued(t, res, err, 1)
-	if calls != 2 {
+	if calls != 3 {
 		t.Fatal("overtook native submission")
 	}
 	if got := n.Queue.List(codexIdle); len(got) != 1 || got[0].Model != "b/model" {

@@ -170,7 +170,8 @@ main:is(#view,.view):has(.page-empty:not([hidden])) { position:relative; }
 .conn-strip:is([data-state=connecting],[data-state=done]) { opacity:1; }
 .conn-strip[data-state=offline] { opacity:1; background:var(--color-warn-line); }
 .conn-strip-run,.conn-strip-fill { position:absolute; top:0; bottom:0; left:0; }
-.conn-strip-run { width:40%; background:linear-gradient(90deg,transparent,var(--color-ink-3) 35%,var(--color-ink-3) 65%,transparent); opacity:0; transition:opacity var(--conn-morph) var(--ease-out); animation:conn-sweep var(--conn-sweep) var(--ease-in-out) infinite paused; }
+.conn-strip-run,.bubble.user[data-send-state][aria-busy=true]::after { width:40%; background:linear-gradient(90deg,transparent,var(--color-ink-3) 35%,var(--color-ink-3) 65%,transparent); animation:conn-sweep var(--conn-sweep) var(--ease-in-out) infinite; }
+.conn-strip-run { opacity:0; transition:opacity var(--conn-morph) var(--ease-out); animation-play-state:paused; }
 .conn-strip[data-state=connecting] .conn-strip-run { opacity:1; animation-play-state:running; }
 .conn-strip-fill { width:100%; background:var(--color-ok); opacity:0; transform:scaleX(0); transform-origin:left center; }
 @keyframes conn-sweep { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
@@ -635,21 +636,25 @@ main:is(#view,.view):has(> .composer,> .launch-preview) { display:flex; flex-dir
 .bubble.user[data-send-state]::after { content:""; display:block; height:2px; margin-top:6px; border-radius:1px; background:currentColor; opacity:.35; transform-origin:left; }
 .thread[data-host=codex] .bubble.user[data-send-state]:not([data-send-state="uncertain"])::after {
   position:absolute;
-  inset:auto 10px 3px;
+  inset:auto auto 3px 0;
   margin:0;
-  background:var(--color-action);
 }
-.bubble.user[data-send-state][aria-busy=true]::after { animation:send-progress 1.2s ease-in-out infinite alternate; }
+.thread[data-host=codex] .bubble.user[data-send-state="sent"]::after { left:10px; right:10px; background:var(--color-action); }
+.bubble.user[data-send-state][aria-busy=true] { overflow:hidden; }
+.bubble.user[data-send-state][aria-busy=true]::after { opacity:1; }
+.live-send-fallback { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-1) var(--space-2-5); color:var(--color-ink-2); font-size:var(--cursor-font-size-base); }
+.live-send-fallback .btn { flex:none; }
+.live-send-fallback > span { min-width:0; }
+.live-send-fallback .pending-preview { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink); }
 .bubble.user[data-send-state="sent"]::after { opacity:.15; }
 .bubble.user[data-send-state="uncertain"]::after { content:"待确认"; height:auto; background:none; opacity:1; font-size:11px; color:var(--cursor-text-tertiary); }
-@keyframes send-progress { from { transform:scaleX(.2); opacity:.2; } to { transform:scaleX(.8); opacity:.5; } }
 .send-receipts { display:grid; gap:6px; min-width:0; }
 .send-receipts[hidden] { display:none; }
 .queue-receipt { min-width:0; padding:8px 10px; border:1px solid var(--color-bubble-border); border-radius:var(--radius-bubble); background:var(--color-bubble); }
 .queue-receipt-label { display:block; font-size:11px; line-height:16px; color:var(--cursor-text-tertiary); }
 .queue-receipt .text { margin:2px 0 0; font-size:12px; line-height:18px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:72px; overflow:auto; }
-:root[data-motion="reduce"] .bubble.user[data-send-state][aria-busy=true]::after { animation:none; transform:scaleX(.5); }
-@media (prefers-reduced-motion:reduce) { .bubble.user[data-send-state][aria-busy=true]::after { animation:none; transform:scaleX(.5); } }
+:root[data-motion=reduce] .bubble.user[data-send-state][aria-busy=true]::after { animation:none; transform:translateX(75%); }
+@media (prefers-reduced-motion:reduce) { :root:not([data-motion=full]) .bubble.user[data-send-state][aria-busy=true]::after { animation:none; transform:translateX(75%); } }
 
 /* Activity rows: Cursor's sentence, a verb and then its details, one line, no box. The verb is a step
    brighter than the details; while the work is in progress the verb alone carries Cursor's shimmer. */
@@ -989,7 +994,11 @@ a.subagent-card:active { background:var(--color-hover); }
   .queue li:has(> .row):not(.queue-editing) > .row > .btn.icon-button:not(.queue-send,.queue-steer) { width:var(--tap); }
   .queue li:has(> .row):not(.queue-editing) > .row > .btn:not(:is(.queue-send,.queue-steer).icon-button)::before { content:none; }
 }
-.queue li.queue-editing { align-items:flex-start; }
+.queue .text[data-editable] { cursor:text; }
+.queue li.queue-editing { align-items:center; padding-block:var(--space-1); }
+.queue li.queue-editing:focus-within { background-image:none; }
+.queue li.queue-editing textarea:focus { border-color:var(--color-action); outline:none; }
+.queue li.queue-editing .btn[aria-label="保存"] { color:var(--color-action); }
 .queue textarea.queue-edit { flex:1; min-width:0; min-height:28px; max-height:8em; margin:2px 0; padding:4px 6px; border:1px solid var(--color-line); border-radius:var(--radius-sm); background:var(--color-paper); color:var(--color-ink); font:inherit; font-size:var(--cursor-font-size-base); line-height:var(--cursor-line-height-base); resize:none; }
 @media (hover:hover) { .queue .btn:hover { color:var(--color-ink); } }
 /* Reordering (reorder.js): a held grip lifts its row, which follows the finger; the rows it passes slide aside,

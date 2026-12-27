@@ -3,10 +3,48 @@
 package node
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
+
+func TestPWACodexQueueInline(t *testing.T) {
+	for _, theme := range []string{"classic", "tone"} {
+		t.Run(theme, func(t *testing.T) {
+			page := pairedHostsPage(t)
+			queue := newHostQueues(page)
+			width := 390
+			if theme == "tone" {
+				page.desktop = true
+				width = 1060
+			}
+			page.viewport(width, 824)
+			original := strings.Repeat("完整正文，", 19) + "\n最后一行"
+			queue.add(hostCodexA, original)
+			item := queue.store.List(hostCodexA)[0]
+			page.navigate(page.url + "?ui=" + theme + "#/codex/" + hostCodexA)
+			page.settled()
+			page.fill("independent draft", "#msg", "保留这份草稿")
+			page.click("edit preview", "#queue li .text", "")
+			page.until("edit in the same row", `document.activeElement.matches('#queue li textarea.queue-edit') && document.activeElement.value === `+jsonString(original), uiWait)
+			page.fill("in-place text", "#queue textarea.queue-edit", "第一行\n第二行")
+			page.eval(`(window.editor = document.activeElement, editor.setSelectionRange(1,2), true)`)
+			queue.add(hostCodexA, "另一条消息")
+			page.until("live queue update preserves selection and focus", `document.querySelectorAll('#queue li').length === 2 && document.activeElement === window.editor && editor.selectionStart === 1 && editor.selectionEnd === 2 && document.querySelector('#msg').value === '保留这份草稿'`, uiWait)
+			page.screenshot(filepath.Join(screenshotDir(t), "codex-queue-edit-"+theme+".png"), width, 824)
+			page.eval(`(editor.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,isComposing:true})),editor.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,shiftKey:true})),true)`)
+			page.holds("composition and newline keep editing", `document.activeElement === window.editor && !window.__tetherActions.includes("queue.edit")`)
+			page.eval(`(editor.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,ctrlKey:true})),true)`)
+			page.until("save in place", `!document.querySelector('#queue textarea') && document.querySelector('#queue li .text')?.textContent === '第一行 第二行' && document.querySelector('#msg').value === '保留这份草稿'`, uiWait)
+			rows := queue.store.List(hostCodexA)
+			if len(rows) != 2 || rows[0].ID != item.ID || rows[0].Text != "第一行\n第二行" || rows[1].Text != "另一条消息" || page.asked("queue.edit") != 1 || page.asked("codex.conversation.send") != 0 {
+				t.Fatal("edit changed order, identity or sent a message")
+			}
+			page.clean("Codex inline editing")
+		})
+	}
+}
 
 // TestPWAQueueEdit: a tether queue row has an edit control; tapping it
 // fetches that item's full text, opens an inline editor, saving sends

@@ -71,7 +71,7 @@ stream_max_retries = 2
 		t.Fatal(err)
 	}
 	params := map[string]any{"cwd": project, "runtimeWorkspaceRoots": []string{project}}
-	policy, _ := executionFor("standard")
+	policy, _ := executionFor("full")
 	policy.applyThread(params, false)
 	response, err := owner.call(run, "thread/start", params)
 	if err != nil {
@@ -92,7 +92,7 @@ stream_max_retries = 2
 		t.Fatal("isolated daemon did not start a turn", err)
 	}
 	thread := Thread{ID: started.Thread.ID, Cwd: project, Rollout: started.Thread.Path}
-	confirmed, err := SteerShared(run, paths, thread, startedTurn.Turn.ID, "synthetic second-client input", TurnOptions{})
+	confirmed, err := SteerShared(run, paths, thread, startedTurn.Turn.ID, "synthetic second-client input", TurnOptions{Execution: "full", Model: "fixture"})
 	if err != nil || confirmed != startedTurn.Turn.ID {
 		t.Fatal("second client could not steer the shared turn", err)
 	}

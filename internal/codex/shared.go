@@ -29,9 +29,6 @@ func SteerShared(ctx context.Context, paths Paths, thread Thread, expected, text
 	if !ValidID(thread.ID) || expected == "" {
 		return "", ErrBadID
 	}
-	if options.Model != "" || options.Effort != "" {
-		return "", ErrSteerOptions
-	}
 	policy, err := executionFor(options.Execution)
 	if err != nil {
 		return "", err
@@ -48,7 +45,7 @@ func SteerShared(ctx context.Context, paths Paths, thread Thread, expected, text
 	if err != nil {
 		var rpc *serverError
 		if errors.As(err, &rpc) && rpc.code == -32600 && rpc.message == "thread "+thread.ID+" already has an active writer" {
-			return "", ErrSteerOptions
+			return "", ErrActiveWriter
 		}
 		return "", err
 	}
@@ -57,6 +54,10 @@ func SteerShared(ctx context.Context, paths Paths, thread Thread, expected, text
 		return "", ErrSteerOptions
 	}
 	if !policy.full && (len(resumed.Roots) != 1 || !sameFile(resumed.Roots[0], PlainPath(thread.Cwd))) {
+		return "", ErrSteerOptions
+	}
+	settings := ModelSettings{Model: resumed.Model, Effort: resumed.Effort}
+	if !settings.permits(options) || len(resumed.Thread.Status.Flags) != 0 {
 		return "", ErrSteerOptions
 	}
 	return client.sendSteer(ctx, thread.ID, expected, text, options.Images)

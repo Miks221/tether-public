@@ -56,18 +56,26 @@ type threadReply struct {
 		ID     string `json:"id"`
 		Path   string `json:"path"`
 		Status struct {
-			Type string `json:"type"`
+			Type  string   `json:"type"`
+			Flags []string `json:"activeFlags"`
 		} `json:"status"`
 	} `json:"thread"`
 	Cwd      string   `json:"cwd"`
 	Roots    []string `json:"runtimeWorkspaceRoots"`
 	Approval string   `json:"approvalPolicy"`
 	Reviewer string   `json:"approvalsReviewer"`
+	Model    string   `json:"model"`
+	Effort   string   `json:"reasoningEffort"`
 	Sandbox  struct {
 		Type     string   `json:"type"`
 		Network  *bool    `json:"networkAccess"`
 		Writable []string `json:"writableRoots"`
 	} `json:"sandbox"`
+}
+
+func (settings ModelSettings) permits(options TurnOptions) bool {
+	return (options.Model == "" || options.Model == settings.Model) &&
+		(options.Effort == "" || options.Effort == settings.Effort)
 }
 
 func sameFile(a, b string) bool {

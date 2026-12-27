@@ -5643,6 +5643,7 @@ async function renderConversation(host, id) {
   });
   state.text = text;
   text.addEventListener("input", () => {
+    composer.querySelector(".live-send-fallback:not([data-previous])")?.remove();
     holdDraft = null;
     short?.note();
     syncQuickReplies(state);
@@ -5799,39 +5800,45 @@ async function renderConversation(host, id) {
   showPlace(state);
   void picker?.refresh().then(() => { if (text.isConnected) short?.paint(); });
 
-  send.addEventListener("click", (e) => {
-    if (state.missing || state.followupsLocked) return;
-    busy(e.currentTarget, async () => {
-      const typed = text.value;
-      const t = short ? short.take() : typed;
-      if (pics?.uploading()) throw new Error("图片还在上传，传完再发");
-      if (pics?.failed()) throw new Error("有图片没传上去：点它重试，或去掉它");
+  const submitMessage = (immediate, previous = null) => {
+    if (current !== state || state.missing || state.followupsLocked || send.disabled) return;
+    busy(send, async () => {
+      const typed = previous?.typed ?? text.value;
+      const t = previous?.body ?? (short ? short.take() : typed);
+      if (!previous && pics?.uploading()) throw new Error("图片还在上传，传完再发");
+      if (!previous && pics?.failed()) throw new Error("有图片没传上去：点它重试，或去掉它");
       if (!t.trim()) throw new Error(pics?.count() ? "图片要配一句话才能发" : "先写点内容");
-      const attached = pics ? pics.ids() : [];
-      const choice = { ...(picker ? picker.choice() : {}), ...(attached.length ? { attachments: attached } : {}) };
+      const attached = previous?.attached ?? pics?.ids() ?? [];
+      const choice = previous?.choice ?? { ...(picker ? picker.choice() : {}), ...(attached.length ? { attachments: attached } : {}) };
+      const fallback = previous?.row ?? composer.querySelector(".live-send-fallback:not([data-previous])");
+      if (!previous) fallback?.remove();
       conn.cancel(draftLaterKey);
       // The host's own row is written after the turn has started, so the live line would otherwise be the
       // first thing on screen. The line goes to the right now; a send that does not go out takes it back.
       // The draft that comes back is what was typed, shortcode included.
-      holdDraft = typed;
+      holdDraft = previous ? null : typed;
       const sentText = typed.trim();
       state.lastAcceptedSend = { text: sentText, at: Date.now() };
       if (link.node.id) rememberAcceptedComposerSend(link.node.id, host, id, sentText);
       const echo = placeEcho(state, t);
-      text.value = "";
-      short?.hide();
-      grow();
+      if (!previous) {
+        text.value = "";
+        short?.hide();
+        grow();
+      }
       let r;
       try {
-        r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(h.immediateSend ? { immediate: true } : {}), ...(h.cursorQueue ? { with_cursor: true } : {}) });
+        r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(immediate ? { immediate: true } : {}), ...(h.cursorQueue ? { with_cursor: true } : {}) });
       } catch (err) {
         if (host === "codex" && !echo.hasAttribute("data-echo")) {
+          fallback?.remove();
           holdDraft = null;
-          pics?.clear();
+          pics?.sent(attached);
           saveDraft();
           return;
         }
         if (err?.maybeDelivered || (host === "codex" && /may have gone out/i.test(nodeRaw(err)))) {
+          fallback?.remove();
           paintEchoState(echo, "uncertain");
           keepThread(state, true);
           holdDraft = null;
@@ -5842,11 +5849,29 @@ async function renderConversation(host, id) {
         holdDraft = null;
         state.lastAcceptedSend = null;
         if (link.node.id) forgetAcceptedComposerSend(link.node.id, host, id);
-        if (!text.value) {
+        const blocked = immediate && host === "codex" && err?.code === "unavailable" &&
+          /^Codex (live input requires a shared desktop|is still starting the previous turn); nothing was sent$/.test(nodeRaw(err));
+        const separate = !!text.value || (pics?.count() ?? 0) !== attached.length ||
+          attached.some(id => !pics?.ids().includes(id));
+        if (!separate && !previous) {
           text.value = typed;
           grow();
           short?.paint();
           saveDraft();
+        }
+        if (blocked && current === state) {
+          const reason = nodeRaw(err).includes("shared desktop") ? "Codex 桌面端未共享，暂时无法插话" : "上一条还在启动，请稍后再试";
+          const pending = separate ? { typed, body: t, attached, choice } : null;
+          const enqueue = el("button", { type: "button", class: "btn small", onclick: () => submitMessage(false, pending) }, "改为排队");
+          const preview = separate ? el("span", { class: "pending-preview", title: typed }, attached.length ? `[${attached.length} 张图片] ${typed}` : typed) : null;
+          const row = el("div", { class: "live-send-fallback", role: "status", "data-previous": separate }, el("span", {}, reason, preview), enqueue);
+          if (pending) {
+            pics?.sent(attached);
+            pending.row = row;
+            row.append(iconButton(el("button", { type: "button", class: "btn small", onclick: () => row.remove() }), "close", "关闭未发送提示"));
+          }
+          text.before(row);
+          return;
         }
         if (err?.code === "unavailable" && /follow-ups aren't available/i.test(nodeRaw(err))) {
           // the node judged it at the send: the page learns it before its next read
@@ -5859,6 +5884,7 @@ async function renderConversation(host, id) {
         throw err;
       }
       const queued = !!r?.queued;
+      fallback?.remove();
       state.resumable = false; // the message is the next turn
       if (queued && host === "codex") queueEcho(state, echo, r);
       else if (queued) dropEcho(state, echo);
@@ -5869,7 +5895,7 @@ async function renderConversation(host, id) {
       if (!text.value) short?.clear();
       holdDraft = null;
       conn.cancel(draftLaterKey);
-      pics?.clear(); // the node holds them for the message now
+      pics?.sent(attached);
       saveDraft(); // the send was accepted: its draft goes
       syncQuickReplies(state);
       if (link.node.id) store.restoreSent(localStorage, link.node.id, id);
@@ -5883,7 +5909,7 @@ async function renderConversation(host, id) {
         : r?.waiting_for_writer ? "已在 Tether 排队，桌面端释放对话后按所选设置发送"
         : queued ? `已排队，第 ${r.position} 位`
         : "已发送";
-      const modelNote = picker ? picker.sent(queued, choice) : "";
+      const modelNote = picker && !previous ? picker.sent(queued, choice) : "";
       if (said) toast(said + modelNote);
       if (short && !short.mark.hidden) short.paint();
       if (h.queue) loadQueue(state);
@@ -5891,7 +5917,8 @@ async function renderConversation(host, id) {
       // one shows once the node delivers it
       if (!queued) setTimeout(() => (host === "cursor" ? settleOpen(state) : pullNew(state)), host === "cursor" ? 1000 : 1200);
     });
-  });
+  };
+  send.addEventListener("click", () => submitMessage(h.immediateSend));
   cont?.addEventListener("click", (e) => {
     if (state.missing || state.followupsLocked) return;
     busy(e.currentTarget, async () => {
@@ -6234,7 +6261,7 @@ function growComposer(text) {
   text.style.height = "auto";
   const max = parseFloat(getComputedStyle(text).maxHeight);
   const cap = Number.isFinite(max) && max > 0 ? max : Math.round(window.innerHeight / 4);
-  text.style.height = Math.min(text.scrollHeight, cap) + "px";
+  text.style.height = Math.min(text.scrollHeight + text.offsetHeight - text.clientHeight, cap) + "px";
 }
 
 // liveChanged follows the live line: the composer's send button is stop
@@ -7283,7 +7310,6 @@ function queueEvent(state, d, live) {
 }
 
 let queueHeld = null; // the queue redraw that came while a row was dragged or moves were on their way
-let queueEditing = null; // {host, id, item, text}: tether row open in the inline editor; not a draft
 const queueMoves = { chain: Promise.resolve(), pending: 0 }; // moves go to the node one by one; the last answer is drawn
 
 // queueParts reads queue.list / queue.changed: an array of tether rows (an
@@ -7366,28 +7392,18 @@ function renderQueue(state, reply, count = 0) {
   const cursor = host.cursorQueue
     ? parts.cursor.map((it) => ({ item_id: it.id || it.item_id, preview: it.preview, model: it.model }))
     : [];
-  if (queueEditing && (queueEditing.host !== state.host || queueEditing.id !== id)) queueEditing = null;
-  let editSel = null;
-  let keepEditFocus = false;
-  if (queueEditing) {
-    const ta = box.querySelector("textarea.queue-edit");
-    if (ta) {
-      queueEditing.text = ta.value;
-      editSel = { start: ta.selectionStart, end: ta.selectionEnd };
-      keepEditFocus = document.activeElement === ta;
-    } else {
-      keepEditFocus = true; // the editor is opening
-    }
-    if (!items.some((it) => it.item_id === queueEditing.item)) {
-      queueEditing = null;
-      toast("这条排队已经不在了");
-    }
-  }
   if (box.querySelector("ol[data-sorting]") || queueMoves.pending) {
     // a row is being dragged, or the node has yet to answer a move: this redraw waits
     queueHeld = () => renderQueue(state, reply, count);
     return;
   }
+  if (state.queueEditing && !items.some(it => it.item_id === state.queueEditing.item)) {
+    state.queueEditing = null;
+    toast("这条排队已经不在了");
+  }
+  const editor = state.queueEditing;
+  const existing = editor && box.querySelector("li.queue-editing");
+  if (editor) editor.redraw = () => renderQueue(state, reply, count);
   const focused = box.contains(document.activeElement) ? document.activeElement.closest(".queue-grip")?.closest("li")?.dataset.queueKey : null;
   const previousMotion = queueMotionSnapshot(box);
   const total = Math.max(count, items.length + cursor.length);
@@ -7405,7 +7421,7 @@ function renderQueue(state, reply, count = 0) {
     box.replaceChildren();
     return;
   }
-  const canEdit = !link.denied?.has("unsupported:queue.edit");
+  const canEdit = !editor && !link.denied?.has("unsupported:queue.edit");
   const act = (label, action, args) =>
     iconButton(el("button", { class: "btn small", type: "button", onclick: (e) => busy(e.currentTarget, async () => {
       const result = await link.call(action, { id, with_cursor: true, ...args });
@@ -7419,8 +7435,10 @@ function renderQueue(state, reply, count = 0) {
     return model ? el("span", { class: "queue-model", title: `这条用 ${model}` }, model) : null;
   };
   const stopEdit = () => {
-    queueEditing = null;
-    renderQueue(state, reply, count);
+    if (state.queueEditing !== editor || editor.saving) return;
+    state.queueEditing = null;
+    editor.redraw();
+    box.querySelector(`li[data-queue-key="${CSS.escape(editor.item)}"] button[aria-label="编辑"]`)?.focus({ preventScroll: true });
   };
   const local = cursor.length
     ? el(
@@ -7439,17 +7457,19 @@ function renderQueue(state, reply, count = 0) {
         "ol",
         {},
         ...items.map((it) => {
-          const editing = queueEditing && queueEditing.item === it.item_id;
-          if (editing) {
-            const ta = el("textarea", { class: "queue-edit", rows: "2", "aria-label": "排队正文", "data-needs-node": true });
-            ta.value = queueEditing.text;
-            ta.addEventListener("input", () => {
-              queueEditing.text = ta.value;
-            });
+          if (editor && editor.item === it.item_id) {
+            if (existing) return null;
+            const ta = el("textarea", { class: "queue-edit", rows: "1", "aria-label": "排队正文", "data-needs-node": true });
+            ta.value = editor.text;
+            ta.addEventListener("input", () => growComposer(ta));
             ta.addEventListener("keydown", (e) => {
+              if (e.isComposing || e.keyCode === 229 || editor.saving) return;
               if (e.key === "Escape") {
                 e.preventDefault();
                 stopEdit();
+              } else if (e.key === "Enter" && !e.shiftKey && !e.altKey && (e.ctrlKey || e.metaKey || matchMedia("(pointer:fine)").matches)) {
+                e.preventDefault();
+                save.click();
               }
             });
             const save = iconButton(
@@ -7459,17 +7479,31 @@ function renderQueue(state, reply, count = 0) {
                 "data-needs-node": true,
                 onclick: (e) =>
                   busy(e.currentTarget, async () => {
-                    const text = ta.value;
+                    if (state.queueEditing !== editor || editor.saving) return;
+                    if (!ta.value.trim()) throw new Error("请填写排队消息");
+                    editor.saving = ta.readOnly = cancel.disabled = true;
+                    const gen = state.queueGen;
                     try {
-                      const r = await tapCall(link, "queue.edit", { id, item_id: it.item_id, text, with_cursor: true });
-                      queueEditing = null;
-                      hearQueue(state, r);
+                      const result = await tapCall(link, "queue.edit", { id, item_id: it.item_id, text: ta.value, expected_text: editor.text, with_cursor: true });
+                      if (current !== state || state.queueEditing !== editor) return;
+                      state.queueEditing = null;
+                      if (state.queueGen === gen) hearQueue(state, result);
+                      else {
+                        editor.redraw();
+                        loadQueue(state);
+                      }
                     } catch (err) {
-                      if (err && (err.code === "unsupported" || /no such queue item/.test(err.detail || err.message || ""))) {
-                        queueEditing = null;
+                      if (current !== state || state.queueEditing !== editor) return;
+                      if (nodeRaw(err) === "queue message changed during edit") {
+                        throw new Error("另一端已修改这条消息，请复制你的改动后重新打开");
+                      }
+                      if (err?.code === "unsupported" || /no such queue item/.test(nodeRaw(err))) {
+                        state.queueEditing = null;
                         loadQueue(state);
                       }
                       throw err;
+                    } finally {
+                      editor.saving = ta.readOnly = cancel.disabled = false;
                     }
                   }),
               }),
@@ -7531,16 +7565,22 @@ function renderQueue(state, reply, count = 0) {
                   "data-needs-node": true,
                   onclick: (e) =>
                     busy(e.currentTarget, async () => {
+                      const gen = state.queueGen;
                       const r = await tapCall(link, "queue.list", { id, full_item: it.item_id, with_cursor: true });
+                      if (current !== state || state.queueEditing || queueFolded()) return;
+                      if (state.queueGen !== gen) {
+                        if (!state.queue?.items.some(entry => entry.id === it.item_id)) toast("这条排队已经不在了");
+                        else toast("队列已更新，请重新编辑");
+                        return;
+                      }
                       const listed = queueParts(r, host.cursorQueue && state.queue && Array.isArray(state.queue.cursor) ? state.queue.cursor : []).items;
                       const row = listed.find((x) => x.item_id === it.item_id);
                       if (!row || typeof row.text !== "string") {
-                        queueEditing = null;
                         hearQueue(state, r);
                         toast("这条排队已经不在了");
                         return;
                       }
-                      queueEditing = { host: state.host, id, item: it.item_id, text: row.text };
+                      state.queueEditing = { item: it.item_id, text: row.text };
                       hearQueue(state, r);
                     }),
                 }),
@@ -7548,12 +7588,13 @@ function renderQueue(state, reply, count = 0) {
                 "编辑",
               )
             : null;
-          return el("li", { "data-queue-key": it.item_id }, el("p", { class: "text", title: it.preview }, it.preview), it.share ? el("span", { class: "queue-share" }, "来自分享") : null, modelTag(it), el("div", { class: "row" }, sendNow, edit, act("取消", "queue.cancel", { item_id: it.item_id }), items.length > 1 ? grip() : null));
+          const preview = el("p", { class: "text", title: it.preview, onclick: edit ? () => edit.click() : null, "data-editable": !!edit }, it.preview);
+          return el("li", { "data-queue-key": it.item_id }, preview, it.share ? el("span", { class: "queue-share" }, "来自分享") : null, modelTag(it), el("div", { class: "row" }, sendNow, edit, act("取消", "queue.cancel", { item_id: it.item_id }), items.length > 1 ? grip() : null));
         }),
       )
     : null;
   // the order is the node's: a drop asks it to move the row there, and the node's answer is drawn
-  if (list) {
+  if (list && !existing) {
     reorder.sortable(list, {
       grip: ".queue-grip",
       allowed: () => !conn.held(),
@@ -7589,7 +7630,7 @@ function renderQueue(state, reply, count = 0) {
     });
   }
   const fold = (folded) => {
-    queueEditing = null;
+    if (editor) return;
     queueFolded(folded);
     const from = box.getBoundingClientRect().height;
     renderQueue(state, reply, count);
@@ -7597,7 +7638,7 @@ function renderQueue(state, reply, count = 0) {
     box.querySelector(folded ? ".queue-chip" : ".queue-fold")?.focus({ preventScroll: true });
   };
   box.hidden = false;
-  if (queueFolded()) {
+  if (!editor && queueFolded()) {
     // folded, the queue is one more of Cursor's chips beside the others: its count, a tap away from the list
     box.dataset.folded = "";
     box.replaceChildren(el("div", { class: "dock-chips" }, el("button", { type: "button", class: "dock-chip queue-chip", "aria-expanded": "false", "aria-label": `${total} 条排队，展开`, onclick: () => fold(false) }, el("span", { class: "kin-label" }, `${total} 条排队`), uiIcon("chevron"))));
@@ -7607,17 +7648,26 @@ function renderQueue(state, reply, count = 0) {
   // local or list is null when that side of the queue is empty. replaceChildren
   // turns a null argument into the text "null", which showed as a stray row.
   const face = queueFaceLine(state, parts.state);
-  box.replaceChildren(...[el("h2", {}, el("button", { type: "button", class: "queue-fold", "aria-expanded": "true", "aria-label": `${total} 条排队，收起`, onclick: () => fold(true) }, el("span", {}, `${total} 条排队`), uiIcon("chevron"))), face, local, list].filter((node) => node));
-  if (queueEditing && keepEditFocus) {
-    const ta = box.querySelector(`li[data-queue-key="${CSS.escape(queueEditing.item)}"] textarea.queue-edit`);
-    ta?.focus({ preventScroll: true });
-    if (ta && editSel) {
-      try {
-        ta.setSelectionRange(editSel.start, editSel.end);
-      } catch {
-        // some platforms refuse a range on a detached node
-      }
-    }
+  const heading = el("h2", {}, el("button", { type: "button", class: "queue-fold", disabled: !!editor, "aria-expanded": "true", "aria-label": `${total} 条排队，收起`, onclick: () => fold(true) }, el("span", {}, `${total} 条排队`), uiIcon("chevron")));
+  const top = [heading, face, local].filter(Boolean);
+  if (existing) {
+    const activeList = existing.parentElement;
+    const index = items.findIndex(it => it.item_id === editor.item);
+    const rows = [...list.children];
+    for (const child of [...box.children]) if (child !== activeList) child.remove();
+    activeList.before(...top);
+    for (const row of [...activeList.children]) if (row !== existing) row.remove();
+    existing.before(...rows.slice(0, index));
+    existing.after(...rows.slice(index));
+  } else {
+    box.replaceChildren(...top, ...(list ? [list] : []));
+  }
+  if (editor && !existing) {
+    const ta = box.querySelector("textarea.queue-edit");
+    growComposer(ta);
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.scrollIntoView({ block: "nearest" });
   } else if (focused) list?.querySelector(`li[data-queue-key="${CSS.escape(focused)}"] .queue-grip`)?.focus({ preventScroll: true });
   animateQueue(box, previousMotion);
 }

@@ -48,6 +48,7 @@ type FirstTurn struct {
 	pending    map[int]chan rpcReply
 	turn       string
 	policy     executionPolicy
+	settings   ModelSettings
 	shared     bool
 	ended      bool
 	completion []json.RawMessage
@@ -374,6 +375,13 @@ func (f *FirstTurn) begin(ctx context.Context, cwd, text string, opt TurnOptions
 	}
 	f.mu.Lock()
 	f.turn = turn.Turn.ID
+	f.settings = ModelSettings{Model: started.Model, Effort: started.Effort}
+	if opt.Model != "" {
+		f.settings.Model = opt.Model
+	}
+	if opt.Effort != "" {
+		f.settings.Effort = opt.Effort
+	}
 	close(f.started)
 	completion := f.completion
 	f.completion = nil
@@ -407,9 +415,9 @@ func (f *FirstTurn) Steer(ctx context.Context, text string, opt TurnOptions) (st
 		return "", err
 	}
 	f.mu.Lock()
-	thread, turn, activePolicy := f.ID, f.turn, f.policy
+	thread, turn, activePolicy, settings := f.ID, f.turn, f.policy, f.settings
 	f.mu.Unlock()
-	if opt.Model != "" || opt.Effort != "" || policy != activePolicy || thread == "" || turn == "" {
+	if !settings.permits(opt) || policy != activePolicy || thread == "" || turn == "" {
 		return "", ErrSteerOptions
 	}
 	return f.sendSteer(ctx, thread, turn, text, opt.Images)

@@ -76,6 +76,29 @@ func TestCodexSharedSendAndInterrupt(t *testing.T) {
 	if _, handled, err := server.codexSharedSteer(t.Context(), Caller{Share: "guest"}, thread, "t9", "synthetic input", codex.TurnOptions{}); err != nil || !handled {
 		t.Fatal("shared input not handled", err)
 	}
+	for _, failure := range []error{codex.ErrActiveWriter, codex.ErrNoShared, codex.ErrUnconfirmed, nil} {
+		calls := 0
+		steerSharedCodex = func(_ context.Context, _ codex.Paths, _ codex.Thread, turn, text string, options codex.TurnOptions) (string, error) {
+			calls++
+			if turn != "t9" || options.Execution != "full" {
+				t.Error("wrong turn or policy")
+			}
+			return turn, failure
+		}
+		reply, err := doCodex(t, server, "codex.conversation.send", map[string]any{"id": codexBusy, "text": "synthetic addition", "immediate": true})
+		if calls != 1 || server.Queue.Len(codexBusy) != 0 {
+			t.Fatalf("immediate send silently queued or retried: %s %v", reply, err)
+		}
+		if failure == nil {
+			if err != nil || !strings.Contains(string(reply), `"how":"steer"`) {
+				t.Fatal("shared input did not steer", err)
+			}
+		} else if failure == codex.ErrUnconfirmed {
+			wantCode(t, err, "unavailable", "may have gone out")
+		} else {
+			wantCode(t, err, "unavailable", "live input requires a shared desktop")
+		}
+	}
 	for _, failure := range []error{nil, codex.ErrUnconfirmed, errors.New("unsafe endpoint")} {
 		interrupts := 0
 		dialCodexIPC = func(context.Context, codex.Paths) (codexIPC, error) { return nil, codex.ErrNoDesktop }
@@ -98,6 +121,46 @@ func TestCodexSharedSendAndInterrupt(t *testing.T) {
 	dialCodexIPC = func(context.Context, codex.Paths) (codexIPC, error) { return nil, errors.New("unsafe peer") }
 	if _, err := doCodex(t, server, "codex.conversation.interrupt", map[string]string{"id": codexBusy}); err == nil {
 		t.Fatal("unsafe IPC accepted")
+	}
+}
+
+func TestCodexImmediateDuringNativeStartup(t *testing.T) {
+	home := codexTestHome(t)
+	pool, err := sql.Open("sqlite", "file:"+filepath.ToSlash(filepath.Join(home, "state_5.sqlite")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := pool.Exec("UPDATE threads SET cwd = ?", t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	server, _ := newQueueNode(t, codexQueueConfig(t, home))
+	restore := steerSharedCodex
+	t.Cleanup(func() { steerSharedCodex = restore })
+	steerSharedCodex = func(_ context.Context, _ codex.Paths, _ codex.Thread, turn, text string, options codex.TurnOptions) (string, error) {
+		return turn, nil
+	}
+	desktop := useFakeCodexIPC(t)
+	if _, err := doCodex(t, server, "codex.conversation.send", map[string]any{"id": codexIdle, "text": "first", "immediate": true}); err != nil {
+		t.Fatal(err)
+	}
+	if !server.hq.awaitingTurn(codexIdle, server.now()) {
+		t.Fatal("IPC start did not reserve the turn")
+	}
+	type outcome struct {
+		reply json.RawMessage
+		err   error
+	}
+	result := make(chan outcome, 1)
+	go func() {
+		reply, err := doCodex(t, server, "codex.conversation.send", map[string]any{"id": codexIdle, "text": "synthetic addition", "immediate": true})
+		result <- outcome{reply, err}
+	}()
+	time.Sleep(100 * time.Millisecond)
+	codexAppend(t, home, "idle.jsonl", codexIdle, codexEvent("task_started", `,"turn_id":"arrived"`))
+	got := <-result
+	if got.err != nil || !strings.Contains(string(got.reply), `"turn_id":"arrived"`) || server.Queue.Len(codexIdle) != 0 || len(desktop.started()) != 1 {
+		t.Fatal("late turn was not steered", string(got.reply), got.err)
 	}
 }
 

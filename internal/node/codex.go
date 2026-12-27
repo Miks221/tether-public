@@ -287,17 +287,20 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	if err != nil {
 		return nil, err
 	}
-	if a.Immediate {
-		reply, handled, err := n.codexSteer(ctx, c, a.ID, a.Text, codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics), Execution: n.codexExecution(c.Share)})
-		if handled || err != nil {
-			return reply, err
-		}
-	}
+	options := codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics)}
 	if _, in := n.codexFirst(a.ID); in {
+		if a.Immediate {
+			reply, handled, err := n.codexSteer(ctx, c, a.ID, a.Text, options)
+			if handled || err != nil {
+				return reply, err
+			}
+		}
 		if err := n.codexClientSend(a.ID); err != nil {
 			return nil, err
 		}
-		return n.hostEnqueue(hostCodex, a.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, false)
+		if _, tracked := n.codexFirst(a.ID); tracked {
+			return n.hostEnqueue(hostCodex, a.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, false)
+		}
 	}
 	t, err := r.Thread(ctx, a.ID)
 	if err != nil {
@@ -305,29 +308,59 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	}
 	n.codexEnd(r, t) // an end the poll has not judged yet is judged before this send lets the queue go
 	n.noteHost(hostCodex)
-	if err := n.codexClientSend(t.ID); err != nil {
-		return nil, err
-	}
 	done, _, err := n.lineUp(ctx, t.ID)
 	if err != nil {
 		return nil, protocol.NewError(protocol.CodeUnavailable, "send: an earlier send to this conversation has not settled")
 	}
 	defer done()
-	st, err := r.State(t)
-	if err != nil {
-		return nil, n.codexThreadError("codex send", err)
-	}
-	if a.Immediate && st.Generating && !n.codex.asking(t.ID) {
-		reply, handled, err := n.codexSharedSteer(ctx, c, t, st.TurnID, a.Text, codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics), Execution: n.codexExecution(c.Share)})
-		if handled || err != nil {
-			return reply, err
-		}
-	}
-	if busy := st.Generating || n.codex.asking(t.ID) || n.hq.awaitingTurn(t.ID, n.now()); busy || n.Queue.Len(t.ID) > 0 {
-		return n.hostEnqueue(hostCodex, t.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, !busy)
-	}
 	ctx, cancel := context.WithTimeout(ctx, codexSendBudget)
 	defer cancel()
+	checkTurn := func() (any, bool, error) {
+		state, err := r.State(t)
+		_, managed := n.codexFirst(t.ID)
+		asking := n.codex.asking(t.ID)
+		for attempt := 0; a.Immediate && err == nil && !managed && !state.Generating && !asking && n.hq.awaitingTurn(t.ID, n.now()); attempt++ {
+			if attempt >= 20 || !codexWait(ctx, 200*time.Millisecond) {
+				return nil, true, protocol.NewError(protocol.CodeUnavailable, "Codex is still starting the previous turn; nothing was sent")
+			}
+			state, err = r.State(t)
+			_, managed = n.codexFirst(t.ID)
+			asking = n.codex.asking(t.ID)
+		}
+		if err != nil {
+			return nil, true, n.codexThreadError("codex send", err)
+		}
+		if a.Immediate && !asking && (managed || state.Generating) {
+			var reply any
+			var handled bool
+			if managed {
+				reply, handled, err = n.codexSteerLocked(ctx, c, t.ID, a.Text, options)
+			} else {
+				reply, handled, err = n.codexSharedSteer(ctx, c, t, state.TurnID, a.Text, options)
+			}
+			if err != nil {
+				return nil, true, err
+			}
+			if handled {
+				if !managed {
+					n.clientSend(t.ID)
+				}
+				return reply, true, nil
+			}
+		}
+		busy := managed || state.Generating || asking || n.hq.awaitingTurn(t.ID, n.now())
+		if busy || n.Queue.Len(t.ID) > 0 {
+			if err := n.codexClientSend(t.ID); err != nil {
+				return nil, true, err
+			}
+			reply, err := n.hostEnqueue(hostCodex, t.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, !busy)
+			return reply, true, err
+		}
+		return nil, false, nil
+	}
+	if reply, handled, err := checkTurn(); handled {
+		return reply, err
+	}
 	select {
 	case n.codex.send <- struct{}{}:
 		n.beginBusy()
@@ -338,15 +371,19 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	case <-ctx.Done():
 		return nil, protocol.NewError(protocol.CodeUnavailable, "another Codex message is still being delivered; try again")
 	}
-	_, managed := n.codexFirst(t.ID)
-	if st, err := r.State(t); err != nil {
-		return nil, n.codexThreadError("codex send", err)
-	} else if managed || st.Generating || n.codex.asking(t.ID) {
-		return n.hostEnqueue(hostCodex, t.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, false)
+	if reply, handled, err := checkTurn(); handled {
+		return reply, err
+	}
+	if err := n.codexClientSend(t.ID); err != nil {
+		return nil, err
 	}
 	mark := n.hq.endMark()
-	d, err := n.codexDeliver(ctx, t, a.Text, codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics), Execution: n.codexExecution(c.Share)})
+	options.Execution = n.codexExecution(c.Share)
+	d, err := n.codexDeliver(ctx, t, a.Text, options)
 	if errors.Is(err, codex.ErrActiveWriter) {
+		if a.Immediate {
+			return nil, codexNeedsSharedDesktop()
+		}
 		queued, err := n.hostEnqueue(hostCodex, t.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, false)
 		if out, ok := queued.(map[string]any); ok {
 			out["waiting_for_writer"] = true
@@ -361,6 +398,9 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 		return map[string]any{"queued": true, "codex_queue": true, "item_id": d.SubmissionID}, nil
 	}
 	turn := d.TurnID
+	if _, managed := n.codexFirst(t.ID); a.Immediate && !managed && turn != "" {
+		n.hq.delivered(t.ID, mark, n.now())
+	}
 	n.log.Info("codex message sent", "conversation", t.ID, "text_bytes", len(a.Text), "pictures", len(pics))
 	n.EmitData(protocol.EventConversation, t.ID, map[string]string{"type": "codex", "action": "sent", "turn_id": turn})
 	return map[string]any{"sent": true, "turn_id": turn}, nil

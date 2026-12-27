@@ -1458,10 +1458,12 @@ func TestQueueEdit(t *testing.T) {
 	n.emitQueue("c1")
 	nextOf(t, sub, protocol.EventQueueChanged)
 
-	res, err := call(t, n, "queue.edit", `{"id":"c1","item_id":"`+a.ItemID+`","text":"edited locally"}`)
+	res, err := call(t, n, "queue.edit", `{"id":"c1","item_id":"`+a.ItemID+`","text":"edited locally","expected_text":"`+secret+`"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, conflict := call(t, n, "queue.edit", `{"id":"c1","item_id":"`+a.ItemID+`","text":"stale update","expected_text":"`+secret+`"}`)
+	wantCode(t, conflict, protocol.CodeBadRequest, "queue message changed during edit")
 	raw, _ := json.Marshal(res)
 	if strings.Contains(string(raw), `"text":`) || !strings.Contains(string(raw), `"preview":"edited locally"`) || queueTexts(t, n, "c1") != "edited locally,from a guest" {
 		t.Fatalf("edit: %s queue %s", raw, queueTexts(t, n, "c1"))

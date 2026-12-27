@@ -215,6 +215,56 @@ func TestSharedAppServerSocketLink(t *testing.T) {
 	}
 }
 
+func TestSharedSteerSettingsAndOwner(t *testing.T) {
+	for _, scenario := range []string{"same", "model", "effort", "owner", "approval", "question"} {
+		t.Run(scenario, func(t *testing.T) {
+			project := t.TempDir()
+			rollout := filepath.Join(project, "rollout.jsonl")
+			if err := os.WriteFile(rollout, nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+			var steers atomic.Int32
+			paths := sharedFixture(t, func(connection *websocket.Conn, request rpcMessage) {
+				switch request.Method {
+				case "thread/resume":
+					if scenario == "owner" {
+						sharedWrite(t, connection, map[string]any{"id": request.ID, "error": map[string]any{"code": -32600, "message": "thread " + idB + " already has an active writer"}})
+						return
+					}
+					flags := map[string][]string{"approval": {"waitingOnApproval"}, "question": {"waitingOnUserInput"}}
+					policy, _ := executionFor("full")
+					sharedWrite(t, connection, map[string]any{"id": request.ID, "result": map[string]any{
+						"thread": map[string]any{"id": idB, "path": rollout, "status": map[string]any{"type": "active", "activeFlags": flags[scenario]}},
+						"cwd":    project, "model": "provider/model", "reasoningEffort": "xhigh",
+						"approvalPolicy": policy.approval, "approvalsReviewer": policy.reviewer, "sandbox": policy.sandbox(),
+					}})
+				case "turn/steer":
+					steers.Add(1)
+					sharedWrite(t, connection, map[string]any{"id": request.ID, "result": map[string]string{"turnId": "active"}})
+				default:
+					t.Error("unexpected RPC", request.Method)
+				}
+			})
+			options := TurnOptions{Execution: "full", Model: "provider/model", Effort: "xhigh"}
+			want := ErrSteerOptions
+			switch scenario {
+			case "same":
+				want = nil
+			case "model":
+				options.Model = "provider/other"
+			case "effort":
+				options.Effort = "high"
+			case "owner":
+				want = ErrActiveWriter
+			}
+			turn, err := SteerShared(t.Context(), paths, Thread{ID: idB, Cwd: project, Rollout: rollout}, "active", "synthetic input", options)
+			if !errors.Is(err, want) || (want == nil && (turn != "active" || steers.Load() != 1)) || (want != nil && steers.Load() != 0) {
+				t.Fatal("incorrect live input decision", turn, err, steers.Load())
+			}
+		})
+	}
+}
+
 func TestSharedAppServerRejectsUnsafeSocket(t *testing.T) {
 	paths := sharedFixture(t, func(*websocket.Conn, rpcMessage) {})
 	if err := os.Chmod(filepath.Join(paths.Home, "app-server-control"), 0777); err != nil {

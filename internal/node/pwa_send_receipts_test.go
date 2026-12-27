@@ -12,6 +12,90 @@ import (
 	"github.com/Miks221/tether-public/internal/protocol"
 )
 
+func TestPWACodexExplicitQueueFallback(t *testing.T) {
+	page := pairedHostsPage(t)
+	queue := newHostQueues(page)
+	page.open("#/codex/" + hostCodexA)
+	page.settled()
+	queue.turn(hostCodexA, true)
+	page.until("active turn", `!document.getElementById("gen-bar").hidden`, uiWait)
+	queue.mu.Lock()
+	queue.refused[hostCodexA] = protocol.NewError(protocol.CodeUnavailable, "Codex live input requires a shared desktop; nothing was sent")
+	queue.mu.Unlock()
+	const message = "synthetic live input"
+	page.sendText(message)
+	first := page.wantAction("codex.conversation.send", "id", hostCodexA)
+	page.until("explicit fallback, original draft", `document.querySelector(".live-send-fallback button")?.getClientRects().length && document.querySelector("#msg").value === `+jsonString(message)+` && !document.querySelector("#thread [data-echo]")`, uiWait)
+	if first.args["immediate"] != true || queue.store.Len(hostCodexA) != 0 || page.asked("codex.conversation.send") != 1 {
+		t.Fatal("automatic retry or enqueue")
+	}
+	page.click("choose queue", ".live-send-fallback button", "改为排队")
+	second := page.wantAction("codex.conversation.send", "id", hostCodexA)
+	if second.args["immediate"] == true || second.args["text"] != message {
+		t.Fatal("wrong explicit queue request")
+	}
+	page.until("queued once", queueShows(message)+` && !document.querySelector(".live-send-fallback") && !document.querySelector("#msg").value`, uiWait)
+	page.clean("explicit queue fallback")
+}
+
+func TestPWACodexSeparateDraftDuringRefusal(t *testing.T) {
+	page := pairedHostsPage(t)
+	queue := newHostQueues(page)
+	page.open("#/codex/" + hostCodexA)
+	page.settled()
+	queue.turn(hostCodexA, true)
+	release := make(chan struct{})
+	page.n.Handle("codex.conversation.send", func(ctx context.Context, _ Caller, raw json.RawMessage) (any, error) {
+		var request struct {
+			Immediate bool `json:"immediate"`
+		}
+		if err := json.Unmarshal(raw, &request); err != nil {
+			return nil, err
+		}
+		if !request.Immediate {
+			return queue.send("codex", "codex.conversation.send", raw)
+		}
+		select {
+		case <-release:
+			return nil, codexNeedsSharedDesktop()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	})
+	page.sendText("先插话")
+	page.until("in flight", `document.querySelector("#thread [data-echo]")`, uiWait)
+	page.n.Handle("conversation.attach", func(_ context.Context, _ Caller, raw json.RawMessage) (any, error) {
+		var args struct {
+			Upload string `json:"upload_id"`
+		}
+		if err := json.Unmarshal(raw, &args); err != nil {
+			return nil, err
+		}
+		if args.Upload == "" {
+			return map[string]any{"upload_id": "next-picture"}, nil
+		}
+		return map[string]any{"attachment_id": args.Upload}, nil
+	})
+	page.eval(`(() => {
+		const files = new DataTransfer();
+		files.items.add(new File(["synthetic"], "next.png", {type:"image/png"}));
+		const input = document.querySelector("#attach-input");
+		input.files = files.files;
+		input.dispatchEvent(new Event("change", {bubbles:true}));
+		return true;
+	})()`)
+	page.until("next draft picture", `document.querySelector(".attach-item[data-state=done]")`, uiWait)
+	close(release)
+	page.until("separate previous message", `document.querySelector(".pending-preview")?.textContent === "先插话" && !document.querySelector("#msg").value`, uiWait)
+	page.fill("next draft", "#msg", "新草稿")
+	page.click("enqueue previous only", ".live-send-fallback button", "改为排队")
+	if request := page.wantAction("codex.conversation.send", "id", hostCodexA); request.args["attachments"] != nil {
+		t.Fatal("the next draft's picture was sent with the previous message")
+	}
+	page.until("draft survives", queueShows("先插话")+` && !document.querySelector(".live-send-fallback") && document.querySelector("#msg").value === "新草稿" && document.querySelector(".attach-item[data-state=done]")`, uiWait)
+	page.clean("separate draft")
+}
+
 func TestPWACodexSendReceipts(t *testing.T) {
 	for _, theme := range []string{"classic", "tone"} {
 		t.Run(theme, func(t *testing.T) {
@@ -36,6 +120,12 @@ func TestPWACodexSendReceipts(t *testing.T) {
 			const message = "synthetic pending Codex message"
 			page.sendText(message)
 			page.until("sending bubble before acknowledgment", `document.querySelector('#thread [data-send-state="sending"]')?.textContent === `+jsonString(message)+` && document.querySelector('#msg').value === ""`, uiWait)
+			page.until("one-way header sweep", `(() => {
+				const bubble = document.querySelector('#thread [data-send-state="sending"]');
+				const progress = getComputedStyle(bubble, "::after");
+				return progress.animationName === "conn-sweep" && progress.animationDirection === "normal" &&
+					progress.height === "2px" && progress.backgroundImage.includes("linear-gradient");
+			})()`, uiWait)
 			close(accepted)
 			page.until("accepted bubble remains until history arrives", `document.querySelector('#thread [data-send-state="sent"]')?.textContent === `+jsonString(message), uiWait)
 			appendUser := func(text string) {

@@ -17,6 +17,7 @@ func TestCodexManagedSteer(t *testing.T) {
 		want     error
 	}{
 		{name: "confirmed", response: `{"result":{"turnId":"active-turn"}}`},
+		{name: "same-settings", options: TurnOptions{Model: "provider/model", Effort: "xhigh"}, response: `{"result":{"turnId":"active-turn"}}`},
 		{name: "wrong-turn", response: `{"result":{"turnId":"another-turn"}}`, want: ErrUnconfirmed},
 		{name: "missing-receipt", response: `{"result":{}}`, want: ErrUnconfirmed},
 		{name: "policy-change", options: TurnOptions{Execution: "full"}, want: ErrSteerOptions},
@@ -30,7 +31,7 @@ func TestCodexManagedSteer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			turn := &FirstTurn{ID: idB, turn: "active-turn", policy: policy, stdin: client, done: make(chan struct{}), pending: map[int]chan rpcReply{}}
+			turn := &FirstTurn{ID: idB, turn: "active-turn", policy: policy, settings: ModelSettings{Model: "provider/model", Effort: "xhigh"}, stdin: client, done: make(chan struct{}), pending: map[int]chan rpcReply{}}
 			if testcase.response != "" {
 				go func() {
 					var request struct {

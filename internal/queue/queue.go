@@ -32,6 +32,7 @@ const (
 
 var (
 	ErrNoItem         = errors.New("queue: no such item")
+	ErrEditConflict   = errors.New("queue: message changed during edit")
 	ErrBadText        = errors.New("queue: text must be non-empty, without NUL, at most 64 KiB")
 	ErrBadConv        = errors.New("queue: invalid conversation id")
 	ErrBadAttachments = errors.New("queue: at most 8 attachments")
@@ -242,6 +243,10 @@ func (s *Store) Take(conv, itemID string) (Item, error) {
 
 // Edit replaces an item's text. Model, host, share and the rest stay as they were.
 func (s *Store) Edit(conv, itemID, text string) ([]Item, error) {
+	return s.EditIfCurrent(conv, itemID, text, nil)
+}
+
+func (s *Store) EditIfCurrent(conv, itemID, text string, expected *string) ([]Item, error) {
 	if err := checkText(text); err != nil {
 		return nil, err
 	}
@@ -253,6 +258,9 @@ func (s *Store) Edit(conv, itemID, text string) ([]Item, error) {
 		return nil, ErrNoItem
 	}
 	it := q[i]
+	if expected != nil && it.Text != *expected {
+		return nil, ErrEditConflict
+	}
 	it.Text = text
 	q[i] = it
 	if err := s.saveLocked(conv, q); err != nil {

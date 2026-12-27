@@ -44,6 +44,10 @@ func codexUnconfirmed() error {
 	return protocol.NewError(protocol.CodeUnavailable, "Codex did not confirm delivery; the message may have gone out; check the conversation before retrying")
 }
 
+func codexNeedsSharedDesktop() error {
+	return protocol.NewError(protocol.CodeUnavailable, "Codex live input requires a shared desktop; nothing was sent")
+}
+
 var resumeCodexTurn = codex.ResumeTurn
 
 func (server *Node) codexExecution(share string) string {
@@ -64,7 +68,7 @@ func (server *Node) codexClientSend(id string) error {
 }
 
 func (server *Node) codexSteer(ctx context.Context, caller Caller, id, text string, options codex.TurnOptions) (any, bool, error) {
-	if active, _ := server.codexFirst(id); active == nil {
+	if _, tracked := server.codexFirst(id); !tracked {
 		return nil, false, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, codexSendBudget)
@@ -74,6 +78,10 @@ func (server *Node) codexSteer(ctx context.Context, caller Caller, id, text stri
 		return nil, true, protocol.NewError(protocol.CodeUnavailable, "Codex delivery is busy; nothing was sent")
 	}
 	defer done()
+	return server.codexSteerLocked(ctx, caller, id, text, options)
+}
+
+func (server *Node) codexSteerLocked(ctx context.Context, caller Caller, id, text string, options codex.TurnOptions) (any, bool, error) {
 	if err := server.codexClientSend(id); err != nil {
 		return nil, true, err
 	}
@@ -110,7 +118,10 @@ func (server *Node) codexSharedSteer(ctx context.Context, caller Caller, thread 
 	defer cancel()
 	options.Execution = server.codexExecution(caller.Share)
 	confirmed, err := steerSharedCodex(ctx, server.codex.paths, thread, turn, text, options)
-	if errors.Is(err, codex.ErrNoShared) || errors.Is(err, codex.ErrSteerOptions) {
+	if errors.Is(err, codex.ErrNoShared) || errors.Is(err, codex.ErrActiveWriter) {
+		return nil, true, codexNeedsSharedDesktop()
+	}
+	if errors.Is(err, codex.ErrSteerOptions) {
 		return nil, false, nil
 	}
 	if errors.Is(err, codex.ErrUnconfirmed) {
