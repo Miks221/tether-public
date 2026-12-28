@@ -639,6 +639,7 @@ function seenAt(host, id) {
 
 function unseenDone(c, host, now) {
   if (!c || c.asking === true || c.generating || c.status === "generating") return false;
+  if (c.unread === false && c.status !== "error") return false;
   if (c.status !== "completed" && c.status !== "aborted" && c.status !== "error") return false;
   const at = Number(c.updated_at) || 0;
   if (!at || now - at > recentHours() * 3600_000) return false;

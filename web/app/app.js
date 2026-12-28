@@ -1155,6 +1155,7 @@ class Link {
           pullNew(current);
         } else loadThread(current);
       }
+      if (cachedList(this, "codex").length) this.pendingReceipts = Symbol();
       if (route().name === "list" || nav.listView()) listAgain(this);
       if (route().name === "tools") pluginPanel?.reconnect();
       refreshShares(this).then(() => {
@@ -4734,18 +4735,22 @@ async function loadList(link, host = listHost) {
   const ticket = ++listTicket;
   const ul = $("conv-list");
   if (!ul || !link || !link.ready) return;
+  const receipts = link.pendingReceipts;
+  if (host === "active" || host === "codex") link.codexBadgeRequest = null;
+  else if (receipts) refreshCodexBadge(link);
   listAskedAt = Date.now();
-  if (host === "active") return loadActive(link, ul, ticket);
+  if (host === "active") return loadActive(link, ul, ticket, receipts);
   const list = await hostCall(link, host, "list", { limit: 50 });
   if (ticket !== listTicket || link !== cur() || ul !== $("conv-list") || host !== listHost) return;
   mergeRowActivity(link, host, list, ticket);
   for (const c of list || []) link.updated.set(convKey(host, String(c?.id || "")), Number(c?.updated_at) || 0);
   if (link.node.id) store.putList(localStorage, link.node.id, list || [], host);
+  if (host === "codex" && link.pendingReceipts === receipts) link.pendingReceipts = null;
   // the list on show is in step with the node as of now, and stays so while this connection lasts (wentAway)
   link.listAt.set(host, Date.now());
   link.listed = host;
-  noteHostWork(link, host, list || []);
   noteOpened(link, host, list || []);
+  noteHostWork(link, host, list || []);
   paintList(ul, link, list, "还没有对话", host);
   metrics.mark("shown");
   metrics.mark("list");
@@ -4755,7 +4760,7 @@ async function loadList(link, host = listHost) {
 // loadActive reads every host and keeps conversations touched inside the
 // recent window, running ones first. A host that cannot be read is left out;
 // the others still show. Nothing is stored under the name "active".
-async function loadActive(link, ul, ticket) {
+async function loadActive(link, ul, ticket, receipts) {
   const results = await Promise.all(HOST_IDS.map(async (host) => {
     try {
       return { host, list: (await hostCall(link, host, "list", { limit: 50 })) || [] };
@@ -4775,9 +4780,10 @@ async function loadActive(link, ul, ticket) {
     mergeRowActivity(link, r.host, r.list, ticket);
     for (const c of r.list) link.updated.set(convKey(r.host, String(c?.id || "")), Number(c?.updated_at) || 0);
     if (link.node.id) store.putList(localStorage, link.node.id, r.list, r.host);
+    if (r.host === "codex" && link.pendingReceipts === receipts) link.pendingReceipts = null;
     link.listAt.set(r.host, Date.now());
-    noteHostWork(link, r.host, r.list);
     noteOpened(link, r.host, r.list);
+    noteHostWork(link, r.host, r.list);
     sections.push({ host: r.host, list: r.list });
   }
   const shown = recentSections(link, Object.fromEntries(sections.map((s) => [s.host, s.list])));
@@ -4837,6 +4843,26 @@ function prefetchThreads(link, list, host) {
   // then do not go out.
   const [first, ...rest] = todo;
   if (first) fetchOne(first).finally(() => (link.noPrefetch.has(host) ? undefined : rest.forEach(fetchOne)));
+}
+
+async function refreshCodexBadge(link) {
+  const receipts = link.pendingReceipts;
+  if (!receipts || link.codexBadgeRequest?.receipts === receipts || !link.ready || !cachedList(link, "codex").length) return;
+  const request = { receipts };
+  link.codexBadgeRequest = request;
+  try {
+    const rows = await hostCall(link, "codex", "list", { limit: 50 });
+    if (link.codexBadgeRequest !== request || link.pendingReceipts !== receipts || link !== cur() || !link.ready || !Array.isArray(rows)) return;
+    store.putList(localStorage, link.node.id, rows, "codex");
+    link.pendingReceipts = null;
+    noteHostWork(link, "codex", rows);
+  } catch (error) {
+    if (link.codexBadgeRequest !== request || link !== cur()) return;
+    if (["unauthorized", "unsupported"].includes(error?.code)) noteHostWork(link, "codex", null);
+    else console.warn("[codex] badge refresh failed", error?.code || "unavailable");
+  } finally {
+    if (link.codexBadgeRequest === request) link.codexBadgeRequest = null;
+  }
 }
 
 function scheduleListRefresh() {
@@ -7791,7 +7817,9 @@ function onEvent(link, f) {
     }
     // a side chat opened or closed in Cursor changes the side chat, not this conversation
     if (current && current.link === link && current.host === "cursor" && changed === "cursor") refreshRelated(current);
+    if (changed === "codex" && f.data?.receipts === true) link.pendingReceipts = Symbol();
     if (listHost === "active" || changed === listHost) scheduleListRefresh();
+    else if (changed === "codex" && f.data?.receipts === true) refreshCodexBadge(link);
   } else if (f.event === "queue.changed" && current && current.link === link && f.conversation === current.id) hearQueue(current, f.data || {}, 0, f.ts);
   else if (f.event === "cursor.started" || f.event === "cursor.exited" || f.event === "node.restarted") refreshStatus();
 }

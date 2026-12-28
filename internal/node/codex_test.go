@@ -106,6 +106,86 @@ func wantCode(t *testing.T, err error, code, text string) {
 	}
 }
 
+func TestCodexReadReceipts(t *testing.T) {
+	home := codexTestHome(t)
+	writer, err := sql.Open("sqlite", "file:"+filepath.ToSlash(filepath.Join(home, "state_5.sqlite")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Close()
+	exec := func(statement string, args ...any) {
+		t.Helper()
+		if _, err := writer.Exec(statement, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`CREATE TABLE thread_read_receipts(thread_id TEXT PRIMARY KEY, first_unread_turn TEXT, revision TEXT NOT NULL, last_published_turn TEXT)`)
+	exec(`UPDATE threads SET updated_at_ms = 1000`)
+	exec(`INSERT INTO thread_read_receipts VALUES (?, 'turn-1', '1', 'turn-1')`, codexIdle)
+	node := newCodexNode(t, home)
+	sub := node.Hub.Subscribe(16)
+	check := func(want string) {
+		t.Helper()
+		raw, err := doCodex(t, node, "codex.conversations.list", map[string]any{})
+		var rows []map[string]json.RawMessage
+		if err != nil || json.Unmarshal(raw, &rows) != nil || len(rows) != 2 {
+			t.Fatalf("list: %s %v", raw, err)
+		}
+		for _, row := range rows {
+			expected := ""
+			if string(row["id"]) == `"`+codexIdle+`"` {
+				expected = want
+			}
+			if string(row["unread"]) != expected || string(row["updated_at"]) != "1000" {
+				t.Fatalf("receipt: %s, expected %q", raw, expected)
+			}
+		}
+	}
+	tick := func(changed bool) {
+		t.Helper()
+		node.codexTick(t.Context())
+		for {
+			select {
+			case event := <-sub.Events():
+				if event.Type == protocol.EventHostsChanged {
+					continue
+				}
+				if !changed || event.Type != protocol.EventConversationsChanged || string(event.Data) != `{"host":"codex","ids":[],"receipts":true}` {
+					t.Fatalf("unexpected event: %s %s", event.Type, event.Data)
+				}
+				changed = false
+			default:
+				if changed {
+					t.Fatal("missing receipt refresh")
+				}
+				return
+			}
+		}
+	}
+	check("true")
+	tick(false)
+	exec(`UPDATE thread_read_receipts SET first_unread_turn = NULL, revision = '2'`)
+	check("false")
+	tick(true)
+	tick(false)
+	exec(`UPDATE thread_read_receipts SET revision = '3'`)
+	exec(`INSERT INTO thread_read_receipts VALUES (?, 'hidden', '4', 'hidden')`, codexNew)
+	tick(false)
+	exec(`DELETE FROM thread_read_receipts WHERE thread_id = ?`, codexIdle)
+	tick(true)
+	check("")
+	exec(`INSERT INTO thread_read_receipts VALUES (?, 'turn-2', '5', 'turn-2')`, codexIdle)
+	tick(true)
+	check("true")
+	exec(`ALTER TABLE thread_read_receipts RENAME TO unavailable`)
+	check("true")
+	tick(false)
+	exec(`UPDATE unavailable SET first_unread_turn = NULL WHERE thread_id = ?`, codexIdle)
+	exec(`ALTER TABLE unavailable RENAME TO thread_read_receipts`)
+	tick(true)
+	check("false")
+}
+
 func TestCodexListReadAndBusy(t *testing.T) {
 	home := codexTestHome(t)
 	n := newCodexNode(t, home)
@@ -125,7 +205,7 @@ func TestCodexListReadAndBusy(t *testing.T) {
 	}
 	var list []db.Conversation
 	_ = json.Unmarshal(res, &list)
-	if len(list) != 2 || list[0].ID != codexBusy || !list[0].Generating || list[1].Generating || list[1].Workspace != home {
+	if len(list) != 2 || list[0].ID != codexBusy || !list[0].Generating || list[1].Generating || list[1].Workspace != home || list[1].Unread != nil {
 		t.Fatalf("list %s", res)
 	}
 	res, err = doCodex(t, n, "codex.conversation.read", map[string]any{"id": codexIdle})

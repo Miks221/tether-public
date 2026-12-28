@@ -181,7 +181,7 @@ func (n *Node) codexList(ctx context.Context, _ Caller, args json.RawMessage) (a
 	h := n.codex
 	h.mu.Lock()
 	for _, t := range threads {
-		c := db.Conversation{ID: t.ID, Title: t.Title, Workspace: codex.PlainPath(t.Cwd), UpdatedAt: t.UpdatedAt, Status: "completed"}
+		c := db.Conversation{ID: t.ID, Title: t.Title, Workspace: codex.PlainPath(t.Cwd), UpdatedAt: t.UpdatedAt, Status: "completed", Unread: t.Unread}
 		switch {
 		case h.askN[t.ID] > 0:
 			c.Asking, c.Status = true, "generating"
@@ -1200,6 +1200,11 @@ func (n *Node) codexTick(ctx context.Context) {
 	}
 	h.mu.Unlock()
 	n.runDueCodexRetries()
+	if n.Hub.Len() > 0 && r.ReceiptsChanged(ctx) {
+		if event, err := protocol.NewEvent(protocol.EventConversationsChanged, "", n.now().UnixMilli(), map[string]any{"host": hostCodex, "ids": []string{}, "receipts": true}); err == nil {
+			n.Hub.Publish(event)
+		}
+	}
 	watched = append(watched, n.activeIn(hostCodex)...) // an end judged by a send still clears the activity
 	changed, err := r.Changed(ctx, since)
 	if err != nil {

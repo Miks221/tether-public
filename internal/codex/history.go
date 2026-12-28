@@ -35,6 +35,7 @@ type Thread struct {
 	Cwd       string
 	UpdatedAt int64 // unix ms
 	Rollout   string
+	Unread    *bool
 }
 
 // Reader reads Codex's history strictly read only (mode=ro, query_only).
@@ -42,6 +43,10 @@ type Reader struct {
 	home    string
 	db      *sql.DB
 	columns string
+
+	hasReceipts bool
+	receiptMu   sync.Mutex
+	receipts    map[string]sql.NullBool
 
 	mu    sync.Mutex
 	files map[string]*rollout // by thread id
@@ -61,8 +66,10 @@ func Open(p Paths) (*Reader, error) {
 		pool.Close()
 		return nil, fmt.Errorf("codex: open: %w", err)
 	}
-	var attached bool
-	if err := pool.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pragma_table_info('threads') WHERE name = 'attached_thread_parent_id')`).Scan(&attached); err != nil {
+	var attached, receipts bool
+	if err := pool.QueryRowContext(ctx, `SELECT
+		EXISTS(SELECT 1 FROM pragma_table_info('threads') WHERE name = 'attached_thread_parent_id'),
+		(SELECT count(*) FROM pragma_table_info('thread_read_receipts') WHERE name IN ('thread_id', 'first_unread_turn')) = 2`).Scan(&attached, &receipts); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("codex: thread columns: %w", err)
 	}
@@ -70,7 +77,7 @@ func Open(p Paths) (*Reader, error) {
 	if attached {
 		columns = threadColumns + ", coalesce(attached_thread_parent_id, '')"
 	}
-	return &Reader{home: p.Home, db: pool, columns: columns, files: map[string]*rollout{}}, nil
+	return &Reader{home: p.Home, db: pool, columns: columns, hasReceipts: receipts, files: map[string]*rollout{}}, nil
 }
 
 // Close releases the database.
@@ -118,7 +125,94 @@ func (r *Reader) Threads(ctx context.Context, limit int, workspace string) ([]Th
 	}
 	q += ` ORDER BY 4 DESC LIMIT ?`
 	args = append(args, limit)
-	return r.query(ctx, q, args...)
+	threads, err := r.query(ctx, q, args...)
+	if err != nil || len(threads) == 0 || !r.hasReceipts {
+		return threads, err
+	}
+	ids := make([]any, len(threads))
+	for index, thread := range threads {
+		ids[index] = thread.ID
+	}
+	received, receiptErr := r.readReceipts(ctx, ids)
+	r.receiptMu.Lock()
+	defer r.receiptMu.Unlock()
+	keep := make(map[string]sql.NullBool, len(threads))
+	for index, thread := range threads {
+		previous, tracked := r.receipts[thread.ID]
+		unread := received[thread.ID]
+		if receiptErr != nil {
+			unread = previous
+		}
+		if unread.Valid {
+			threads[index].Unread = &unread.Bool
+		}
+		if tracked {
+			keep[thread.ID] = previous
+		} else {
+			keep[thread.ID] = unread
+		}
+	}
+	for id, previous := range r.receipts {
+		if len(keep) == db.MaxLimit {
+			break
+		}
+		keep[id] = previous
+	}
+	r.receipts = keep
+	return threads, nil
+}
+
+func (r *Reader) readReceipts(ctx context.Context, ids []any) (map[string]sql.NullBool, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	rows, err := r.db.QueryContext(ctx, `SELECT id,
+		(SELECT first_unread_turn IS NOT NULL FROM thread_read_receipts WHERE thread_id = threads.id)
+		FROM threads WHERE `+userThreads+` AND id IN (?`+strings.Repeat(",?", len(ids)-1)+`)`, ids...)
+	if err != nil {
+		return nil, fmt.Errorf("codex: read receipts: %w", err)
+	}
+	defer rows.Close()
+	out := make(map[string]sql.NullBool, len(ids))
+	for rows.Next() {
+		var id string
+		var unread sql.NullBool
+		if err := rows.Scan(&id, &unread); err != nil {
+			return nil, fmt.Errorf("codex: read receipt: %w", err)
+		}
+		out[id] = unread
+	}
+	return out, rows.Err()
+}
+
+func (r *Reader) ReceiptsChanged(ctx context.Context) bool {
+	r.receiptMu.Lock()
+	ids := make([]any, 0, len(r.receipts))
+	for id := range r.receipts {
+		ids = append(ids, id)
+	}
+	r.receiptMu.Unlock()
+	if len(ids) == 0 {
+		return false
+	}
+	received, err := r.readReceipts(ctx, ids)
+	if err != nil {
+		return false
+	}
+	r.receiptMu.Lock()
+	defer r.receiptMu.Unlock()
+	changed := false
+	for _, key := range ids {
+		id := key.(string)
+		if previous, tracked := r.receipts[id]; tracked {
+			if unread, ok := received[id]; !ok {
+				delete(r.receipts, id)
+			} else if unread != previous {
+				r.receipts[id] = unread
+				changed = true
+			}
+		}
+	}
+	return changed
 }
 
 // longPath is the prefix Codex on Windows puts before a drive path.

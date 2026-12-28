@@ -680,6 +680,47 @@ func TestPWAListMarksWorkingConversations(t *testing.T) {
 	p.clean("look: list marks")
 }
 
+func TestPWACodexReadReceipts(t *testing.T) {
+	page := pairedHostsPage(t)
+	page.viewport(655, 824)
+	var unread atomic.Bool
+	unread.Store(true)
+	now := time.Now().UnixMilli()
+	page.lookList("codex.conversations.list", func() []map[string]any {
+		return []map[string]any{
+			{"id": hostCodexA, "title": "Synthetic desktop thread", "updated_at": now, "status": "completed", "unread": unread.Load()},
+			{"id": hostCodexB, "title": "Synthetic already read", "updated_at": now - 100, "status": "completed", "unread": false},
+		}
+	})
+	setUnread := func(value bool) {
+		unread.Store(value)
+		page.n.EmitData(protocol.EventConversationsChanged, "", map[string]any{"host": "codex", "ids": []string{}, "receipts": true})
+	}
+	const badge = `document.querySelector('#list-hosts .host-segment[data-host="codex"] > .host-mark')`
+	const dots = `document.querySelectorAll('#conv-list a[data-host="codex"] .list-dot[data-kind="unread"]').length`
+	page.pickHost("codex")
+	page.until("only one unread conversation", dots+` === 1 && `+badge+`?.textContent === "1"`, uiWait)
+	setUnread(false)
+	page.until("read on desktop without changing timestamp", dots+` === 0 && !`+badge, uiWait)
+	page.pickHost("kiro")
+	setUnread(true)
+	page.until("Codex count updates on another tab", listHostOn("kiro")+` && `+badge+`?.textContent === "1"`, uiWait)
+	setUnread(false)
+	page.until("Codex count clears on another tab", listHostOn("kiro")+` && !`+badge, uiWait)
+	page.pickHost("active")
+	page.until("recent list shows the read conversation", `!!document.querySelector('#conv-list a[href$="`+hostCodexA+`"]') && `+dots+` === 0`, uiWait)
+	setUnread(true)
+	page.until("new unread receipt in recent list", dots+` === 1 && `+badge+`?.textContent === "1"`, uiWait)
+	setUnread(false)
+	page.until("recent list clears the dot and badge", dots+` === 0 && !`+badge, uiWait)
+	setUnread(true)
+	page.n.EmitData(protocol.EventHostsChanged, "", map[string]any{"hosts": map[string]any{"cursor": map[string]any{"asking": 7}}})
+	page.until("receipt delivered before switching tabs", `Number(document.querySelector('#list-hosts .host-segment[data-host="cursor"] > .host-mark')?.textContent) >= 7`, uiWait)
+	page.pickHost("kiro")
+	page.until("leaving recent before refresh keeps the new badge", listHostOn("kiro")+` && `+badge+`?.textContent === "1"`, uiWait)
+	page.clean("Codex desktop read receipts")
+}
+
 func TestPWAListDots(t *testing.T) {
 	p := pairedHostsPage(t)
 	now := time.Now().UnixMilli()
