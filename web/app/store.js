@@ -573,6 +573,7 @@ export function putList(storage, nodeId, items, host = "cursor", when = Date.now
       generating: !!c?.generating,
     };
     if (c?.asking === true) row.asking = true; // the row waits on an answer
+    if (host === "codex" && typeof c?.parent?.id === "string" && c.parent.id) row.parent = { id: c.parent.id, title: String(c.parent.title || "") };
     if (c?.source === "molten") row.source = "molten"; // Cursor's agents window, for its own dot colours
     if (typeof c?.unread === "boolean") row.unread = c.unread; // Cursor's blue dot, where the node can say
     const doing = activityOf(c?.activity, host, c?.source);

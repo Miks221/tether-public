@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/jpeg"
 	"io"
 	"net/url"
 	"os"
@@ -16,13 +18,6 @@ import (
 	"github.com/Miks221/tether-public/internal/cursor/db"
 	"github.com/Miks221/tether-public/internal/protocol"
 )
-
-// conversation.image hands a page the bytes of a picture a Cursor message
-// shows the way Cursor does, ![alt](path): only a path written so in that
-// very message (its id and rowid name it), only an image by both its name
-// and its first bytes, at most imageMaxSize, read in chunks. A request with
-// length 0 asks for the size and type alone. The log has the conversation
-// and the byte count, never the path.
 
 const (
 	imageMaxSize  = 25 << 20
@@ -36,55 +31,45 @@ var imageExts = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".j
 var imageRefs = regexp.MustCompile(`!\[([^\[\]\n]*)\]\(<?([^\s()<>\[\]]+)>?\)`)
 
 type imageAnswer struct {
-	Size   int64  `json:"size"`
-	Mime   string `json:"mime"`
-	MTime  int64  `json:"mtime"` // unix ms: a file changed between chunks is refused
-	Offset int64  `json:"offset"`
-	Data   []byte `json:"data,omitempty"` // base64 in JSON
+	Thumbnail []byte `json:"thumbnail,omitempty"`
+	Size      int64  `json:"size"`
+	Mime      string `json:"mime"`
+	MTime     int64  `json:"mtime"` // unix ms: a file changed between chunks is refused
+	Offset    int64  `json:"offset"`
+	Data      []byte `json:"data,omitempty"` // base64 in JSON
 }
 
-func (n *Node) readImage(ctx context.Context, _ Caller, args json.RawMessage) (any, error) {
-	var a struct {
-		ID     string `json:"id"`
-		RowID  int64  `json:"rowid"`
-		Path   string `json:"path"`
-		Offset int64  `json:"offset"`
-		Length int    `json:"length"`
-	}
-	if err := decodeArgs(args, &a); err != nil {
-		return nil, err
-	}
-	switch {
-	case a.ID == "" || a.RowID <= 0 || a.Path == "" || len(a.Path) > imageMaxPath:
-		return nil, protocol.NewError(protocol.CodeBadRequest, "id, rowid and path required")
-	case a.Offset < 0 || a.Length < 0 || a.Length > imageMaxChunk:
-		return nil, protocol.NewError(protocol.CodeBadRequest, "bad offset or length")
-	}
-	bubbles, err := n.imageMessage(ctx, a.ID, a.RowID)
+func (n *Node) readImage(ctx context.Context, caller Caller, args json.RawMessage) (any, error) {
+	var request previewRequest
+	text, workspace, err := n.previewMessage(ctx, caller, args, &request)
 	if err != nil {
 		return nil, err
 	}
-	var text string
-	found := false
-	for _, b := range bubbles {
-		// only a reply: a device that may send could otherwise cite any picture on the disk itself
-		if b.RowID == a.RowID && b.Role == "assistant" {
-			text, found = b.Text, true
-			break
-		}
-	}
-	if !found || !imageCited(text, a.Path) {
+	if !imageCited(text, request.Path) {
 		return nil, protocol.NewError(protocol.CodeBadRequest, "no such picture in that message")
 	}
-	file, err := imageFile(a.Path, n.Workspace(a.ID))
+	file, err := imageFile(request.Path, workspace)
 	if err != nil {
 		return nil, protocol.NewError(protocol.CodeUnavailable, "picture unavailable")
 	}
-	out, err := readImageChunk(file, a.Offset, a.Length)
+	var handle *os.File
+	if request.Host == hostCodex {
+		handle, err = openPreviewFile(file, workspace)
+	} else {
+		handle, err = os.Open(file)
+	}
 	if err != nil {
 		return nil, protocol.NewError(protocol.CodeUnavailable, "picture unavailable")
 	}
-	n.log.Info("conversation image", "conversation", a.ID, "offset", a.Offset, "bytes", len(out.Data), "size", out.Size)
+	defer handle.Close()
+	out, err := readImageChunk(handle, file, request.Offset, request.Length)
+	if err != nil {
+		return nil, protocol.NewError(protocol.CodeUnavailable, "picture unavailable")
+	}
+	if request.ThumbnailAbove > 0 && out.Size > request.ThumbnailAbove && request.Length == 0 && request.Offset == 0 && request.Host == hostCodex {
+		out.Thumbnail = imagePreview(ctx, handle, out)
+	}
+	n.log.Info("conversation image", "conversation", request.ID, "offset", request.Offset, "bytes", len(out.Data), "size", out.Size)
 	return out, nil
 }
 
@@ -129,10 +114,11 @@ func imageCited(text, path string) bool {
 	return false
 }
 
-// imageFile turns what a message wrote into a file path: an absolute path,
-// a file:// URL, or a path relative to the conversation's workspace.
-func imageFile(ref, workspace string) (string, error) {
+func localMessageFile(ref, workspace string) (string, error) {
 	p := ref
+	if strings.HasPrefix(p, "//") || strings.HasPrefix(p, `\\`) {
+		return "", errors.New("not a local file")
+	}
 	if strings.HasPrefix(p, "file://") {
 		u, err := url.Parse(p)
 		if err != nil || (u.Host != "" && u.Host != "localhost") {
@@ -144,27 +130,41 @@ func imageFile(ref, workspace string) (string, error) {
 		}
 	} else if strings.Contains(p, "://") || strings.HasPrefix(p, "data:") {
 		return "", errors.New("not a local file")
+	} else if decoded, err := url.PathUnescape(p); err == nil {
+		p = decoded
+	}
+	if strings.HasPrefix(p, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		p = filepath.Join(home, p[2:])
 	}
 	p = filepath.FromSlash(p)
+	if strings.HasPrefix(p, "//") || strings.HasPrefix(p, `\\`) {
+		return "", errors.New("not a local file")
+	}
 	if !filepath.IsAbs(p) {
 		if workspace == "" {
 			return "", errors.New("relative path without a workspace")
 		}
 		p = filepath.Join(workspace, p)
 	}
-	p = filepath.Clean(p)
+	return filepath.Clean(p), nil
+}
+
+func imageFile(ref, workspace string) (string, error) {
+	p, err := localMessageFile(ref, workspace)
+	if err != nil {
+		return "", err
+	}
 	if _, ok := imageExts[strings.ToLower(filepath.Ext(p))]; !ok {
 		return "", errors.New("not a picture")
 	}
 	return p, nil
 }
 
-func readImageChunk(path string, offset int64, length int) (imageAnswer, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return imageAnswer{}, err
-	}
-	defer f.Close()
+func readImageChunk(f *os.File, path string, offset int64, length int) (imageAnswer, error) {
 	st, err := f.Stat()
 	if err != nil {
 		return imageAnswer{}, err
@@ -180,6 +180,10 @@ func readImageChunk(path string, offset int64, length int) (imageAnswer, error) 
 	if mime == "" || mime != imageExts[strings.ToLower(filepath.Ext(path))] {
 		return imageAnswer{}, errors.New("contents are not that picture type")
 	}
+	return readFileChunk(f, st, mime, offset, length)
+}
+
+func readFileChunk(f *os.File, st os.FileInfo, mime string, offset int64, length int) (imageAnswer, error) {
 	out := imageAnswer{Size: st.Size(), Mime: mime, MTime: st.ModTime().UnixMilli(), Offset: offset}
 	if length == 0 || offset >= st.Size() {
 		return out, nil
@@ -205,4 +209,43 @@ func sniffImage(h []byte) string {
 		return "image/webp"
 	}
 	return ""
+}
+
+var thumbnailSlot = make(chan struct{}, 1)
+
+func imagePreview(ctx context.Context, file *os.File, meta imageAnswer) []byte {
+	if meta.Mime == "image/webp" || meta.Size > 12<<20 {
+		return nil
+	}
+	select {
+	case thumbnailSlot <- struct{}{}:
+		defer func() { <-thumbnailSlot }()
+	case <-ctx.Done():
+		return nil
+	}
+	raw, err := io.ReadAll(io.NewSectionReader(file, 0, meta.Size))
+	if err != nil {
+		return nil
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > (12<<20)/cfg.Height {
+		return nil
+	}
+	source, _, err := image.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return nil
+	}
+	longest := max(cfg.Width, cfg.Height, 720)
+	width, height := max(1, cfg.Width*720/longest), max(1, cfg.Height*720/longest)
+	small := image.NewRGBA(image.Rect(0, 0, width, height))
+	for row := range height {
+		for col := range width {
+			small.Set(col, row, source.At(col*cfg.Width/width, row*cfg.Height/height))
+		}
+	}
+	var result bytes.Buffer
+	if jpeg.Encode(&result, small, &jpeg.Options{Quality: 78}) != nil || result.Len() > 256<<10 {
+		return nil
+	}
+	return result.Bytes()
 }

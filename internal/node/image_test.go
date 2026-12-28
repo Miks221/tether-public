@@ -2,19 +2,127 @@ package node
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/Miks221/tether-public/internal/capability"
 	"github.com/Miks221/tether-public/internal/cursor/db"
 	"github.com/Miks221/tether-public/internal/cursor/moltendb/moltentest"
 	"github.com/Miks221/tether-public/internal/protocol"
 )
 
 var pngHead = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+
+func codexPreviewHome(t *testing.T, text string) string {
+	t.Helper()
+	home := codexTestHome(t)
+	pool, err := sql.Open("sqlite", "file:"+filepath.ToSlash(filepath.Join(home, "state_5.sqlite")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if _, err := pool.Exec("ALTER TABLE threads ADD COLUMN attached_thread_parent_id TEXT"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec("UPDATE threads SET name = 'Main', updated_at_ms = ? WHERE id = ?", time.Now().Add(-48*time.Hour).UnixMilli(), codexIdle); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec("UPDATE threads SET attached_thread_parent_id = ?, name = 'Side' WHERE id = ?", codexIdle, codexBusy); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := codexEvent("item_completed", `,"completed_at_ms":1,"item":{"type":"UserMessage","id":"u","content":[{"type":"text","text":`+string(encoded)+`}]}`)
+	reply := codexEvent("item_completed", `,"completed_at_ms":2,"item":{"type":"AgentMessage","id":"a","content":[{"type":"Text","text":`+string(encoded)+`}]}`)
+	if err := os.WriteFile(filepath.Join(home, "sessions", "busy.jsonl"), []byte(user+"\n"+reply+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return home
+}
+
+func TestConversationPreview(t *testing.T) {
+	home := codexPreviewHome(t, "[prototype](demo%20page.html) [fake](bad.html) ![shot](shot.png) [outside](../elsewhere.html) [alias](alias.html)")
+	server := newCodexNode(t, home)
+	body := "<!doctype html><title>demo</title>"
+	for file, data := range map[string]string{"demo page.html": body, "bad.html": "not a page", "shot.png": string(pngHead), "missing.html": body} {
+		if err := os.WriteFile(filepath.Join(home, file), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(home, "demo page.html"), filepath.Join(home, "alias.html")); err != nil {
+		t.Log("symlink unavailable on this platform")
+	}
+	const action = "conversation.preview"
+	request := previewRequest{Host: hostCodex, ID: codexBusy, RowID: 2, Path: "demo%20page.html", Offset: 3, Length: 7}
+	run := func(caller Caller, args previewRequest, name string) (any, error) {
+		t.Helper()
+		raw, err := json.Marshal(args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return server.Do(context.Background(), caller, name, raw)
+	}
+	got, err := run(Caller{}, request, action)
+	if err != nil || got.(imageAnswer).Mime != "text/html" || string(got.(imageAnswer).Data) != body[3:10] {
+		t.Fatalf("read HTML: %v %v", got, err)
+	}
+	for _, path := range []string{"missing.html", "bad.html", "../elsewhere.html", "alias.html", "shot.png"} {
+		other := request
+		other.Path = path
+		if _, err := run(Caller{}, other, action); err == nil {
+			t.Errorf("accepted %q", path)
+		}
+	}
+	for _, row := range []int64{0, 1, 3} {
+		other := request
+		other.RowID = row
+		if _, err := run(Caller{}, other, action); err == nil {
+			t.Errorf("accepted row %d", row)
+		}
+	}
+	if !capability.Known(capability.ConversationPreview) || capability.DefaultSet()[capability.ConversationPreview] {
+		t.Fatal("HTML must be a separate grant")
+	}
+	for _, caller := range []Caller{{Remote: true, Share: "guest"}, {Remote: true, Device: "unknown"}} {
+		if _, err := run(caller, request, action); !isCode(err, protocol.CodeUnauthorized) {
+			t.Errorf("missing read permission: %v", err)
+		}
+	}
+	request.Path = "shot.png"
+	if _, err := run(Caller{}, request, "conversation.image"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(Caller{Remote: true, Device: "unknown"}, request, "conversation.image"); !isCode(err, protocol.CodeUnauthorized) {
+		t.Fatal("image without Codex read")
+	}
+	request.Host = "other"
+	if _, err := run(Caller{}, request, "conversation.image"); err == nil {
+		t.Fatal("wrong host")
+	}
+	list, err := doCodex(t, server, "codex.conversations.list", map[string]int{"limit": 1})
+	var rows []db.Conversation
+	if err != nil || json.Unmarshal(list, &rows) != nil || len(rows) != 1 || rows[0].Parent == nil || rows[0].Parent.ID != codexIdle || rows[0].Parent.Title != "Main" {
+		t.Fatalf("parent outside list: %s %v", list, err)
+	}
+	request.Host, request.ID, request.Path = hostCursor, "prototype", filepath.ToSlash(filepath.Join(home, "demo%20page.html"))
+	server.SetHistory(&fakeHistory{page: db.Page{Bubbles: []db.Bubble{{RowID: 2, Role: "assistant", Text: "[demo](<" + request.Path + ">)"}}}})
+	server.mu.Lock()
+	server.workspaces = map[string]string{"prototype": home}
+	server.mu.Unlock()
+	got, err = run(Caller{}, request, action)
+	if err != nil || string(got.(imageAnswer).Data) != body[3:10] {
+		t.Fatalf("Cursor preview: %v %v", got, err)
+	}
+}
 
 func imageArgs(id string, rowid int64, path string, offset int64, length int) string {
 	b, _ := json.Marshal(map[string]any{"id": id, "rowid": rowid, "path": path, "offset": offset, "length": length})

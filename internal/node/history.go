@@ -131,6 +131,7 @@ func (n *Node) registerHistory() {
 	n.Handle(string(capability.ConversationsList), n.listConversations)
 	n.Handle(string(capability.ConversationRead), n.withOrigin(hostCursor, n.readConversation))
 	n.Handle(string(capability.ConversationImage), n.readImage)
+	n.Handle(string(capability.ConversationPreview), n.readPreview)
 }
 
 func (n *Node) listConversations(ctx context.Context, _ Caller, args json.RawMessage) (any, error) {

@@ -30,6 +30,7 @@ var ErrNotFound = errors.New("codex: no such conversation")
 // Thread is one row of Codex's thread index.
 type Thread struct {
 	ID        string
+	ParentID  string
 	Title     string
 	Cwd       string
 	UpdatedAt int64 // unix ms
@@ -38,8 +39,9 @@ type Thread struct {
 
 // Reader reads Codex's history strictly read only (mode=ro, query_only).
 type Reader struct {
-	home string
-	db   *sql.DB
+	home    string
+	db      *sql.DB
+	columns string
 
 	mu    sync.Mutex
 	files map[string]*rollout // by thread id
@@ -59,7 +61,16 @@ func Open(p Paths) (*Reader, error) {
 		pool.Close()
 		return nil, fmt.Errorf("codex: open: %w", err)
 	}
-	return &Reader{home: p.Home, db: pool, files: map[string]*rollout{}}, nil
+	var attached bool
+	if err := pool.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pragma_table_info('threads') WHERE name = 'attached_thread_parent_id')`).Scan(&attached); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("codex: thread columns: %w", err)
+	}
+	columns := threadColumns + ", ''"
+	if attached {
+		columns = threadColumns + ", coalesce(attached_thread_parent_id, '')"
+	}
+	return &Reader{home: p.Home, db: pool, columns: columns, files: map[string]*rollout{}}, nil
 }
 
 // Close releases the database.
@@ -76,7 +87,10 @@ const threadColumns = `id, coalesce(nullif(name, ''), nullif(title, ''), preview
 
 func scanThread(s interface{ Scan(...any) error }) (Thread, error) {
 	var t Thread
-	err := s.Scan(&t.ID, &t.Title, &t.Cwd, &t.UpdatedAt, &t.Rollout)
+	err := s.Scan(&t.ID, &t.Title, &t.Cwd, &t.UpdatedAt, &t.Rollout, &t.ParentID)
+	if !ValidID(t.ParentID) || t.ParentID == t.ID {
+		t.ParentID = ""
+	}
 	return t, err
 }
 
@@ -89,7 +103,7 @@ func (r *Reader) Threads(ctx context.Context, limit int, workspace string) ([]Th
 		limit = db.DefaultLimit
 	}
 	limit = min(limit, db.MaxLimit)
-	q := `SELECT ` + threadColumns + ` FROM threads WHERE ` + userThreads
+	q := `SELECT ` + r.columns + ` FROM threads WHERE ` + userThreads
 	args := []any{}
 	if workspace != "" {
 		forms := workspaceForms(workspace)
@@ -138,7 +152,7 @@ func PlainPath(p string) string {
 
 // Changed lists user conversations updated after since (unix ms).
 func (r *Reader) Changed(ctx context.Context, since int64) ([]Thread, error) {
-	return r.query(ctx, `SELECT `+threadColumns+` FROM threads WHERE `+userThreads+
+	return r.query(ctx, `SELECT `+r.columns+` FROM threads WHERE `+userThreads+
 		` AND coalesce(updated_at_ms, updated_at * 1000, 0) > ? ORDER BY 4 DESC LIMIT 100`, since)
 }
 
@@ -170,7 +184,7 @@ func (r *Reader) Thread(ctx context.Context, id string) (Thread, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	t, err := scanThread(r.db.QueryRowContext(ctx, `SELECT `+threadColumns+` FROM threads WHERE id = ? AND `+userThreads, id))
+	t, err := scanThread(r.db.QueryRowContext(ctx, `SELECT `+r.columns+` FROM threads WHERE id = ? AND `+userThreads, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Thread{}, ErrNotFound
 	}

@@ -138,7 +138,7 @@ func openPushPage(t *testing.T) *cdpPage {
 	  PushManager.prototype.subscribe = async options => {
 	    const endpoint = "https://fcm.googleapis.com/fcm/send/synthetic-" + ++state.created;
 	    return state.sub = {options,endpoint,
-	      toJSON:()=>({endpoint,keys:{p256dh:` + jsonString(pub) + `,auth:state.incomplete ? "" : ` + jsonString(auth) + `}}),
+	      toJSON:()=>({endpoint:state.unknown ? "https://synthetic.invalid/hidden" : endpoint,keys:{p256dh:` + jsonString(pub) + `,auth:state.incomplete ? "" : ` + jsonString(auth) + `}}),
 	      unsubscribe:async()=>{ state.removed++; state.sub=null; return true; }};
 	  };
 	})()`})
@@ -156,18 +156,25 @@ func TestPWAPushRegistrationAndPreferenceErrors(t *testing.T) {
 	pairByLink(t, page, "http://"+rel.addr+"/", nodes[0], true)
 	page.click("device settings", `#tabs a[href="#/tools"]`, "设置")
 	const text = `document.getElementById("push-gaps").textContent`
-	const connected = text + `.includes("已连接：书房") && !document.querySelector("#push-gaps button") && pushTest.requests===1 && pushTest.created===1`
-	page.eval(`pushTest.incomplete=true`)
+	const connected = text + `.includes("已开启来自「书房」的通知") && !document.querySelector("#push-gaps button") && pushTest.requests===1 && pushTest.created===1`
+	page.eval(`pushTest.unknown=true`)
 	page.click("enable notifications", "#push-gaps button", "开启推送")
-	page.until("failed registration explains missing alerts", text+`.includes("可能收不到「书房」的通知") && pushTest.requests===1`, uiWait)
+	page.until("unsupported service offers browser guidance", text+`.includes("「书房」不支持这个浏览器的通知服务") && !`+text+`.includes("synthetic.invalid") && !document.querySelector("#push-gaps button")`, uiWait)
+	page.eval(`pushTest.unknown=false; pushTest.incomplete=true; document.getElementById("push-error").click(); true`)
+	page.until("failed registration explains missing alerts", text+`.includes("未能开启「书房」的通知：浏览器提供的通知信息无效") && pushTest.requests===1`, uiWait)
 	page.eval(`document.getElementById("tools-push").scrollIntoView({block:"center"});true`)
 	page.screenshot(filepath.Join(screenshotDir(t), "push-connection-error.png"), 390, 844)
+	page.viewport(320, 568)
+	if issues := page.layout(320); len(issues) > 0 {
+		t.Fatalf("push error layout: %s", issues)
+	}
+	page.viewport(390, 844)
 	page.eval(`pushTest.incomplete=false;true`)
-	page.click("reconnect notifications", "#push-gaps button", "重新连接")
+	page.click("reconnect notifications", "#push-gaps button", "重试开启")
 	page.until("registration recovered", connected, uiWait)
 	page.eval(`pushTest.incomplete=true`)
 	page.click("mute done", `label[for="push-done"]`, "")
-	page.until("failed preference explains prior settings", text+`.includes("「书房」可能仍按原设置推送") && !`+text+`.includes("收不到")`, uiWait)
+	page.until("failed preference explains prior settings", text+`.includes("「书房」的通知已开启，刚改的选项还没确认保存") && !`+text+`.includes("收不到")`, uiWait)
 	page.eval(`pushTest.incomplete=false;true`)
 	page.click("save preferences again", "#push-gaps button", "重新保存")
 	page.until("preference recovered", connected, uiWait)
@@ -218,7 +225,7 @@ func TestPWAPushPermissionAndSync(t *testing.T) {
 	grant(nil, []capability.Action{capability.PushSubscribe})
 	p.eval(`pushTest.permission="default"; ` + refresh)
 	p.click("allow once", "#push-gaps button", "开启推送")
-	p.until("independent registrations", text+`.includes("已连接：书房") && `+text+`.includes("缺少电脑授权：客厅") && `+buttons+`===1 && pushTest.requests===1`, uiWait)
+	p.until("independent registrations", text+`.includes("已开启来自「书房」的通知") && `+text+`.includes("请先在电脑上允许这台设备设置通知：客厅") && `+buttons+`===1 && pushTest.requests===1`, uiWait)
 	if len(nodes[0].n.cf.subs.All()) != 1 || len(nodes[1].n.cf.subs.All()) != 0 {
 		t.Fatal("the refused computer affected the other subscription")
 	}
@@ -242,11 +249,11 @@ func TestPWAPushPermissionAndSync(t *testing.T) {
 	p.viewport(390, 844)
 	grant([]capability.Action{capability.PushSubscribe}, nil)
 	p.click("retry just the missing registration", "#push-gaps button", "重试")
-	const subscribed = buttons + `===0 && ` + text + `.includes("已连接") && ` + text + `.includes("书房") && ` + text + `.includes("客厅")`
+	const subscribed = buttons + `===0 && ` + text + `.includes("已开启来自") && ` + text + `.includes("书房") && ` + text + `.includes("客厅")`
 	p.until("single permission and subscription", subscribed+` && pushTest.tapped && pushTest.requests===1 && pushTest.created===1`, uiWait)
 	grant(nil, []capability.Action{capability.PushSubscribe})
 	p.click("change preferences with one write refused", `label[for="push-done"]`, "")
-	p.until("preference failure keeps the existing subscription", text+`.includes("缺少电脑授权：客厅") && !`+text+`.includes("未连接") && pushTest.requests===1`, uiWait)
+	p.until("preference failure keeps the existing subscription", text+`.includes("「客厅」的通知已开启，请先在电脑上允许这台设备修改通知选项") && pushTest.requests===1`, uiWait)
 	if subs := nodes[1].n.cf.subs.All(); len(subs) != 1 || subs[0].Muted("done") {
 		t.Fatal("the original subscription should still deliver notifications")
 	}
@@ -267,19 +274,19 @@ func TestPWAPushPermissionAndSync(t *testing.T) {
 	if err := os.WriteFile(rel.roster, []byte(relay.RosterLine(nodes[1].id.ID(), nodes[1].id.Public(), "test")+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	p.until("one computer away", text+`.includes("已连接：客厅") && !`+text+`.includes("书房")`, relayWaitFor)
+	p.until("one computer away", text+`.includes("已开启来自「客厅」的通知") && !`+text+`.includes("书房")`, relayWaitFor)
 	// An expired browser subscription does not mean the user lost permission.
 	p.eval(`pushTest.sub=null; ` + refresh)
-	p.until("repair without another permission prompt", buttons+`===1 && `+text+`.includes("连接推送")`, uiWait)
+	p.until("repair without another permission prompt", buttons+`===1 && `+text+`.includes("开启通知")`, uiWait)
 	grant(nil, []capability.Action{capability.PushUnsubscribe})
-	p.click("repair", "#push-gaps button", "连接推送")
-	p.until("recreated but cleanup still pending", text+`.includes("已连接：客厅") && `+text+`.includes("旧推送地址待清理：客厅") && pushTest.requests===1 && pushTest.created===2`, uiWait)
+	p.click("repair", "#push-gaps button", "开启通知")
+	p.until("recreated but cleanup still pending", text+`.includes("已开启来自「客厅」的通知") && `+text+`.includes("旧推送地址待清理：客厅") && pushTest.requests===1 && pushTest.created===2`, uiWait)
 	if len(nodes[1].n.cf.subs.All()) != 2 {
 		t.Fatal("the failed cleanup should leave both endpoints on the computer")
 	}
 	grant([]capability.Action{capability.PushUnsubscribe}, nil)
 	p.click("retry removing the old address", "#push-gaps button", "重试清理")
-	p.until("cleanup retried without a new subscription", buttons+`===0 && `+text+`.includes("已连接：客厅") && pushTest.requests===1 && pushTest.created===2`, uiWait)
+	p.until("cleanup retried without a new subscription", buttons+`===0 && `+text+`.includes("已开启来自「客厅」的通知") && pushTest.requests===1 && pushTest.created===2`, uiWait)
 	if len(nodes[1].n.cf.subs.All()) != 1 {
 		t.Fatal("retry did not remove the old endpoint")
 	}
@@ -299,7 +306,7 @@ func TestPWAPushPermissionAndSync(t *testing.T) {
 	waitUntil(t, "old address removed on reconnect", uiWait, func() bool { return updated(nodes[0]) })
 	grant(nil, []capability.Action{capability.PushConfig})
 	p.click("restore preference with one config unavailable", `label[for="push-done"]`, "")
-	p.until("one unavailable config can be retried", text+`.includes("缺少电脑授权：客厅") && `+text+`.includes("已连接：书房")`, uiWait)
+	p.until("one unavailable config can be retried", text+`.includes("请先在电脑上允许这台设备设置通知：客厅") && `+text+`.includes("已开启来自「书房」的通知")`, uiWait)
 	grant([]capability.Action{capability.PushConfig}, nil)
 	p.click("retry config", "#push-gaps button", "重试")
 	p.until("retried without prompting", subscribed+` && pushTest.requests===1 && pushTest.created===2`, uiWait)
@@ -316,9 +323,9 @@ func TestPWAPushPermissionAndSync(t *testing.T) {
 	// A browser can keep its subscription after a computer needs to register it again.
 	// The button must reuse the browser subscription, not ask for permission or replace it.
 	p.eval(`pushTest.saved=pushTest.sub; pushTest.sub=null; ` + refresh)
-	p.until("stale view offers sync", text+`.includes("连接推送")`, uiWait)
+	p.until("stale view offers sync", text+`.includes("开启通知")`, uiWait)
 	p.eval(`pushTest.sub=pushTest.saved; true`)
-	p.click("sync an existing subscription", "#push-gaps button", "连接推送")
+	p.click("sync an existing subscription", "#push-gaps button", "开启通知")
 	p.until("the same subscription was reused", subscribed+` && pushTest.requests===1 && pushTest.created===2 && !pushTest.removed`, uiWait)
 	// A different server key is not a missing permission. Canceling must leave the original intact.
 	p.eval(`pushTest.sub.options.applicationServerKey=new Uint8Array([1]); ` + refresh)
@@ -364,7 +371,7 @@ func TestPWAPushSwitchWithLateReply(t *testing.T) {
 	const text = `document.getElementById("push-gaps").textContent`
 	p.until("permission for current computer", text+`.includes("原电脑")`, uiWait)
 	p.click("subscribe to the current computer", "#push-gaps button", "开启推送")
-	p.until("two separate groups", text+`.includes("已连接：原电脑") && `+text+`.includes("新电脑 使用另一组")`, uiWait)
+	p.until("two separate groups", text+`.includes("已开启来自「原电脑」的通知") && `+text+`.includes("新电脑 使用另一组")`, uiWait)
 	if len(nodes[0].n.cf.subs.All()) != 0 {
 		t.Fatal("different push key received the original subscription")
 	}
@@ -373,10 +380,10 @@ func TestPWAPushSwitchWithLateReply(t *testing.T) {
 	p.until("old registration reply held", `pushTest.hold && pushTest.queue.length>0`, uiWait)
 	p.click("switch", "#push-gaps button", "切换来源")
 	p.click("confirm", ".confirm-dialog button", "切换来源")
-	p.until("new computer subscribed", text+`.includes("已连接：新电脑") && pushTest.removed===1 && pushTest.created===2 && pushTest.requests===1`, uiWait)
+	p.until("new computer subscribed", text+`.includes("已开启来自「新电脑」的通知") && pushTest.removed===1 && pushTest.created===2 && pushTest.requests===1`, uiWait)
 	p.eval(`pushTest.hold=false; pushTest.queue.splice(0).forEach(release=>release()); true`)
 	p.eval(toneLayoutReady)
-	p.until("new subscription remains active", text+`.includes("已连接：新电脑") && `+text+`.includes("原电脑 使用另一组") && !pushTest.unsubscribes`, uiWait)
+	p.until("new subscription remains active", text+`.includes("已开启来自「新电脑」的通知") && `+text+`.includes("原电脑 使用另一组") && !pushTest.unsubscribes`, uiWait)
 	if subs := nodes[0].n.cf.subs.All(); len(subs) != 1 || !subs[0].Muted("ask") || subs[0].Endpoint != "https://fcm.googleapis.com/fcm/send/synthetic-2" {
 		t.Fatal("new subscription lost after a late reply")
 	}

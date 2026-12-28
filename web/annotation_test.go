@@ -35,6 +35,7 @@ func TestAnnotationStylesAreHashRestricted(tester *testing.T) {
 				"font-src":        "'self'",
 				"img-src":         "'self' data: blob:",
 				"connect-src":     origin.connect,
+				"frame-src":       "'self'",
 				"manifest-src":    "'self'",
 				"worker-src":      "'self'",
 				"base-uri":        "'none'",
@@ -63,5 +64,20 @@ func TestAnnotationStylesAreHashRestricted(tester *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPreviewSandbox(t *testing.T) {
+	for _, handler := range []http.Handler{Handler(), RelayHandler("relay.example.com")} {
+		response := get(t, handler, http.MethodGet, "/app/preview.html")
+		policy := response.Header().Get("Content-Security-Policy")
+		if response.Code != http.StatusOK || response.Header().Get("X-Frame-Options") != "SAMEORIGIN" || policy != previewCSP || strings.Contains(policy, "allow-same-origin") {
+			t.Fatalf("preview policy: %s", policy)
+		}
+		for _, clause := range []string{"sandbox allow-scripts;", "default-src 'none'", "connect-src 'none'", "frame-src 'none'", "frame-ancestors 'self'", "form-action 'none'"} {
+			if !strings.Contains(policy, clause) {
+				t.Fatalf("missing %s", clause)
+			}
+		}
 	}
 }

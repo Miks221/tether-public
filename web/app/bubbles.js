@@ -60,8 +60,7 @@ export function bubbleNode(b, host = "cursor") {
   }
   const text = (b.text || "") + (b.truncated ? "…" : "");
   if (b.role === "user") return el("div", { class: "bubble user" }, text);
-  // a Cursor reply's rowid names the message a picture in it is asked by (images.js)
-  const node = el("div", { class: "bubble assistant markdown", "data-rowid": host === "cursor" && b.rowid > 0 ? b.rowid : undefined }, ...markdown(text));
+  const node = el("div", { class: "bubble assistant markdown", "data-rowid": (host === "cursor" || host === "codex") && b.rowid > 0 ? b.rowid : undefined }, ...markdown(text));
   if (b.text) sources.set(node, b.text);
   return node;
 }

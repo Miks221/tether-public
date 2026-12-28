@@ -16,8 +16,81 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Miks221/tether-public/internal/capability"
+	"github.com/Miks221/tether-public/internal/config"
 	"github.com/Miks221/tether-public/internal/cursor/db"
 )
+
+func TestPWACodexPreview(t *testing.T) {
+	exe := findBrowser(t)
+	home := codexPreviewHome(t, "![对照](large.png)\n\n![日间](second.png)\n\n[打开交互原型](<demo.html>)")
+	var data bytes.Buffer
+	if err := png.Encode(&data, image.NewRGBA(image.Rect(0, 0, 1080, 600))); err != nil {
+		t.Fatal(err)
+	}
+	data.Write(make([]byte, 2800000))
+	for _, file := range []string{"large.png", "second.png"} {
+		if err := os.WriteFile(filepath.Join(home, file), data.Bytes(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	html := `<!-- demo -->
+<!DOCTYPE html><meta charset="UTF-8"><style>body{background:#eee}button{width:90vw;height:80vh}</style>
+<button id="switch">白天</button><script>
+let isolated = false;
+try { parent.document.title; } catch { isolated = true; }
+const button = document.getElementById("switch");
+button.onclick = () => { button.textContent = "夜晚"; parent.postMessage("night", "*"); };
+if (isolated && self.origin === "null" && getComputedStyle(document.body).backgroundColor === "rgb(238, 238, 238)") parent.postMessage("isolated", "*");
+</script>` + strings.Repeat(" ", 7000000)
+	if err := os.WriteFile(filepath.Join(home, "demo.html"), []byte(html), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	server, _ := startBridgeNodeLogs(t, func(cfg *config.Node) {
+		cfg.Codex.Disabled = false
+		cfg.Codex.Home = home
+		cfg.Codex.Executable = filepath.Join(home, "no-codex")
+	})
+	server.SetCursor(&fakeCursor{running: true, pid: 4242})
+	server.SetHistory(newUIHistory())
+	srv := httptest.NewServer(server.rem)
+	t.Cleanup(srv.Close)
+	page := launchBrowser(t, exe).openPage(t)
+	page.viewport(655, 824)
+	page.navigate(srv.URL + "/")
+	page.until("pairing", `document.getElementById("code")`, uiWait)
+	res, err := call(t, server, "pair.issue", `{}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.fill("code", "#code", res.(map[string]any)["code"].(string))
+	page.click("pair", "#view button[type=submit]", "配对")
+	page.click("recent", "#list-hosts label", "最近")
+	const grouped = `document.querySelectorAll('#conv-list a[data-host="codex"]').length === 2 && document.querySelector('#conv-list li.side-chat')?.previousElementSibling.querySelector('.title')?.textContent === "Main"`
+	page.until("recent side chat keeps the older parent", grouped, uiWait)
+	page.click("Codex", `#list-hosts label[data-host="codex"]`, "")
+	page.until("both Codex rows grouped once", grouped+` && !document.querySelector("#conv-list .software-group")`, uiWait)
+	page.screenshot(filepath.Join(screenshotDir(t), "codex-side.png"), 655, 824)
+	var stored v2Storage
+	page.evalInto(`JSON.parse(localStorage.getItem("tether.v2"))`, &stored)
+	if _, err := server.rem.roster.SetGrants(stored.Device.ID, []capability.Action{capability.ConversationPreview}, nil); err != nil {
+		t.Fatal(err)
+	}
+	page.click("side chat", "#conv-list li.side-chat a", "")
+	page.until("both inline thumbnails", `[...document.querySelectorAll('.md-image[data-state=big] img')].filter(img => img.naturalWidth === 720).length === 2 && !!document.querySelector("button.md-file") && !document.querySelector(".file-preview")`, uiWait)
+	page.click("load original", ".md-image", "")
+	page.until("large image", `document.querySelector('.md-image[data-state=shown] img')?.naturalWidth === 1080`, 15*time.Second)
+	page.eval(`window.addEventListener("message", ev => { if (ev.source === document.querySelector(".file-preview iframe")?.contentWindow) window.previewStatus = ev.data; }); true`)
+	page.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	page.click("open preview", "button.md-file", "打开交互原型")
+	page.until("script and style inside sandbox", `window.previewStatus === "isolated" && document.querySelector(".file-preview iframe").contentDocument === null`, 25*time.Second)
+	page.click("prototype interaction", ".file-preview iframe", "")
+	page.until("interacted with preview", `window.previewStatus === "night"`, uiWait)
+	page.screenshot(filepath.Join(screenshotDir(t), "codex-preview.png"), 390, 844)
+	page.click("close preview", ".file-preview button", "")
+	page.until("return to conversation", `!document.querySelector(".file-preview") && location.hash === "#/codex/`+codexBusy+`"`, uiWait)
+	page.clean("codex preview")
+}
 
 // TestPWAConversationImages: a picture a Cursor reply shows by its path on
 // the computer comes over conversation.image. A small one loads by itself; a

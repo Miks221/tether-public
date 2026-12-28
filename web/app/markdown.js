@@ -55,6 +55,7 @@ function inline(text, depth = 0) {
       const path = localImage(m[4]);
       nodes.push(path ? imageCard(m[3], path) : document.createTextNode(m[0]));
     } else if (m[5]) {
+      const file = m[6].replace(/^<(.+)>$/, "$1");
       let url;
       try { url = new URL(m[6]); } catch { /* Local paths stay readable text. */ }
       // An agent cited the way Cursor cites one: [title](<agent id>). The page
@@ -62,6 +63,8 @@ function inline(text, depth = 0) {
       const agent = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.exec(m[6]);
       if (agent) {
         nodes.push(el("button", { type: "button", class: "agent-cite", "data-agent": agent[0].toLowerCase(), "aria-haspopup": "dialog" }, ...inline(m[5], depth + 1)));
+      } else if (/\.html?$/i.test(file) && (fileTarget(file) || !/^(?:[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(file))) {
+        nodes.push(el("span", { class: "md-file", title: fileTitle(file), "data-preview": file }, ...inline(m[5], depth + 1)));
       } else if (fileTarget(m[6])) {
         nodes.push(el("span", { class: "md-file", title: fileTitle(m[6]) }, ...inline(m[5], depth + 1)));
       } else if (url && ["https:", "http:", "mailto:"].includes(url.protocol) && !m[6].startsWith("//")) {

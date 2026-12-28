@@ -33,9 +33,10 @@ type Action string
 
 // Slice 1 actions. Anything not listed here is rejected before dispatch.
 const (
-	ConversationsList Action = "conversations.list"
-	ConversationRead  Action = "conversation.read"
-	ConversationImage Action = "conversation.image" // the bytes of a local picture a Cursor message shows as ![alt](path)
+	ConversationsList   Action = "conversations.list"
+	ConversationRead    Action = "conversation.read"
+	ConversationImage   Action = "conversation.image"
+	ConversationPreview Action = "conversation.preview"
 	// ConversationAttach uploads a picture, in chunks, that this same device
 	// then names in a send or a new conversation of one host. On by default.
 	ConversationAttach    Action = "conversation.attach"
@@ -227,7 +228,7 @@ const Any Action = "*"
 
 // All lists every known action in a stable order.
 var All = []Action{
-	ConversationsList, ConversationRead, ConversationImage, ConversationAttach, ConversationSubscribe, ConversationSend, ConversationNew, ConversationOpen,
+	ConversationsList, ConversationRead, ConversationImage, ConversationPreview, ConversationAttach, ConversationSubscribe, ConversationSend, ConversationNew, ConversationOpen,
 	QueueList, QueuePrioritize, QueueMove, QueueCancel, QueueEdit, QueueResume,
 	AgentContinue, InterruptHandle, ApprovalAnswer,
 	CursorDismiss, CursorStatus, CursorRestart, CursorOpen, CursorModels, CursorModelSelect, CursorAskRespond, CursorPatch, CursorPatchFeature, CursorSubagentsSet,
@@ -358,6 +359,8 @@ func DefaultSet() Set {
 	s := Set{}
 	for _, a := range All {
 		switch a {
+		case ConversationPreview:
+			continue
 		case FSFind, FSDirectories, CursorPatch, CursorSubagentsSet, CodexConversationNew, CodexInteractionRespond, KiroConversationNew, KiroInteractionRespond, KiroOpen, DSHConversationNew, DSHInteractionRespond, AntigravityConversationNew, AntigravityInteractionRespond, ConfirmAnswer, PasskeyRegister, ModelAsk, AccountSwitch, AccountCapture, AccountToken, AccountPaste, ShareCreate, ShareList, ShareRevoke, NodeUpdateApply, NodeUpdateAuto, DeviceRevoke:
 			continue
 		}

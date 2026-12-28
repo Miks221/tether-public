@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+  if (parent !== window && self.origin === "null") {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = event => {
+      channel.port1.close();
+      if (typeof event.data !== "string") return;
+      document.open();
+      document.write(event.data);
+      document.close();
+    };
+    parent.postMessage("tether-preview-ready", location.origin, [channel.port2]);
+  }
+</script>

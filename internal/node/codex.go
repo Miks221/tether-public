@@ -174,6 +174,10 @@ func (n *Node) codexList(ctx context.Context, _ Caller, args json.RawMessage) (a
 		return nil, protocol.NewError(protocol.CodeUnavailable, "Codex history unavailable")
 	}
 	list := make([]db.Conversation, 0, len(threads))
+	byID := make(map[string]codex.Thread, len(threads))
+	for _, thread := range threads {
+		byID[thread.ID] = thread
+	}
 	h := n.codex
 	h.mu.Lock()
 	for _, t := range threads {
@@ -189,6 +193,18 @@ func (n *Node) codexList(ctx context.Context, _ Caller, args json.RawMessage) (a
 	h.mu.Unlock()
 	for i := range list {
 		list[i].Activity = n.rowActivity(hostCodex, list[i].ID, list[i].Generating)
+		thread := threads[i]
+		if thread.ParentID == "" {
+			continue
+		}
+		parent, known := byID[thread.ParentID]
+		if !known {
+			parent, _ = r.Thread(ctx, thread.ParentID)
+			byID[thread.ParentID] = parent
+		}
+		if parent.ID != "" && parent.Cwd == thread.Cwd {
+			list[i].Parent = &db.RelatedItem{ID: parent.ID, Title: parent.Title}
+		}
 	}
 	return list, nil
 }

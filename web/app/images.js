@@ -5,7 +5,7 @@
 // What arrives is kept on this device only (Cache Storage, IMAGE_CACHE_MAX in
 // all, the least recently seen dropped first); the relay keeps nothing.
 
-import { el } from "./dom.js";
+import { el, iconButton } from "./dom.js";
 import { errorRawMuted, errorText } from "./hosts.js";
 import { reduced, zoomFrom } from "./motion.js";
 
@@ -201,7 +201,7 @@ async function load(card, ctx, manual) {
   const bubble = card.closest(".bubble[data-rowid]");
   if (!bubble) return;
   const args = { id: ctx.id, rowid: Number(bubble.dataset.rowid), path: card.dataset.src };
-  const key = `${ctx.nodeId}|${ctx.id}|${args.rowid}|${args.path}`;
+  const key = `${ctx.nodeId}|${ctx.host}|${ctx.id}|${args.rowid}|${args.path}`;
   if (shown.has(key)) return showBlob(card, key, shown.get(key));
   card.dataset.busy = "";
   try {
@@ -216,10 +216,18 @@ async function load(card, ctx, manual) {
       let meta = card._meta;
       if (!meta) {
         status(card, "probing", "");
-        meta = card._meta = await ctx.call({ ...args, offset: 0, length: 0 }, manual);
+        const threshold = autoMax();
+        const thumbnail = !manual && ctx.host === "codex" && threshold && Number.isFinite(threshold) ? { thumbnail_above: threshold } : {};
+        meta = card._meta = await ctx.call({ ...args, ...thumbnail, offset: 0, length: 0 }, manual);
       }
       if (!manual && meta.size > autoMax()) {
-        status(card, "big", `${sizeText(meta.size)} · 点按加载`);
+        if (meta.thumbnail && autoMax()) {
+          card.append(el("img", { class: "md-image-img", alt: card.querySelector(".md-image-label").textContent, src: "data:image/jpeg;base64," + meta.thumbnail, decoding: "async" }));
+          delete meta.thumbnail;
+          status(card, "big", `${sizeText(meta.size)} · 点按加载原图`);
+        } else {
+          status(card, "big", `${sizeText(meta.size)} · 点按加载`);
+        }
         return;
       }
       const blob = await fetchAll(card, ctx, args, meta);
@@ -238,8 +246,69 @@ async function load(card, ctx, manual) {
   }
 }
 
-// watchImages loads the picture cards of a Cursor thread as they come near
-// the screen; ctx is {nodeId, id, ready(), call(args, manual)}.
+async function openPreview(button, ctx) {
+  const title = button.textContent || "HTML 预览";
+  const label = el("h2", {}, title);
+  const close = iconButton(el("button", { class: "btn", type: "button" }), "close", "关闭预览");
+  const message = el("p", { class: "hint", role: "status" }, "正在加载预览…");
+  const dialog = el("dialog", { class: "local-dialog file-preview", "aria-label": title }, el("header", {}, label, close), message);
+  const frame = el("iframe", { title, sandbox: "allow-scripts", referrerpolicy: "no-referrer" });
+  const dismiss = () => dialog.close();
+  close.addEventListener("click", dismiss);
+  window.addEventListener("hashchange", dismiss);
+  document.body.append(dialog);
+  dialog.showModal();
+  let timer;
+  const ready = event => {
+    if (!dialog.open || !frame.contentWindow || event.source !== frame.contentWindow || event.origin !== "null" ||
+        event.data !== "tether-preview-ready" || !event.ports[0]) return;
+    window.removeEventListener("message", ready);
+    clearTimeout(timer);
+    event.ports[0].postMessage(content);
+    event.ports[0].close();
+    content = "";
+    message.remove();
+  };
+  let content = "";
+  dialog.addEventListener("close", () => {
+    clearTimeout(timer);
+    window.removeEventListener("hashchange", dismiss);
+    window.removeEventListener("message", ready);
+    dialog.remove();
+  }, { once: true });
+  try {
+    const args = { id: ctx.id, rowid: Number(button.closest(".bubble").dataset.rowid), path: button.dataset.preview };
+    const meta = await ctx.preview({ ...args, length: 0 });
+    if (meta.mime !== "text/html" || !Number.isSafeInteger(meta.size) || meta.size <= 0 || meta.size > 25 << 20) throw new Error();
+    const bytes = new Uint8Array(meta.size);
+    for (let offset = 0; offset < meta.size;) {
+      if (!dialog.open) return;
+      const part = await ctx.preview({ ...args, offset, length: CHUNK });
+      if (part.size !== meta.size || part.mtime !== meta.mtime || part.offset !== offset || part.mime !== meta.mime || !part.data) throw new Error();
+      const chunk = Uint8Array.from(atob(part.data), ch => ch.charCodeAt(0));
+      if (!chunk.length || chunk.length > CHUNK) throw new Error();
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+      message.textContent = `正在加载预览 · ${sizeText(offset)} / ${sizeText(meta.size)}`;
+    }
+    if (!dialog.open) return;
+    content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    window.addEventListener("message", ready);
+    timer = setTimeout(() => {
+      window.removeEventListener("message", ready);
+      frame.remove();
+      message.textContent = "预览窗口加载失败，请刷新页面后重试。";
+    }, 12000);
+    frame.src = "/app/preview.html";
+    dialog.append(frame);
+  } catch (error) {
+    if (!dialog.open) return;
+    console.warn("[preview] HTML unavailable");
+    message.textContent = error?.code === "unauthorized" ? "请在电脑上允许这台设备读取对话和预览 HTML。" :
+      error?.code === "unsupported" ? "请更新电脑上的 Tether 后再试。" : "无法预览。请检查电脑上工作区或下载目录中的 HTML 文件是否仍在，且不超过 25 MB。";
+  }
+}
+
 export function watchImages(thread, ctx) {
   const seen = typeof IntersectionObserver === "function"
     ? new IntersectionObserver((entries) => {
@@ -251,6 +320,11 @@ export function watchImages(thread, ctx) {
     }, { rootMargin: "300px 0px" })
     : null;
   const wire = () => {
+    for (const link of thread.querySelectorAll(".bubble.assistant[data-rowid] span.md-file[data-preview]")) {
+      const button = el("button", { type: "button", class: "md-file", title: link.title, "data-preview": link.dataset.preview, "aria-haspopup": "dialog" }, link.textContent);
+      button.addEventListener("click", () => openPreview(button, ctx));
+      link.replaceWith(button);
+    }
     for (const card of thread.querySelectorAll(".bubble[data-rowid] .md-image:not([data-wired])")) {
       card.dataset.wired = "";
       if (seen) seen.observe(card);

@@ -3236,6 +3236,19 @@ function pushCurrent(link, sub, receipt = pushReceipt(link)) {
   return pushRegistered(link, sub, receipt) && receipt.mute === pushMute().join();
 }
 
+function pushFailure(stage, error) {
+  if (stage === "preferences" && error.code === "unauthorized") return "preferences-denied";
+  if (stage === "preferences" && error.code === "unsupported") return "preferences-upgrade";
+  if (error.code === "unauthorized") return "请先在电脑上允许这台设备设置通知";
+  if (error.code === "unsupported") return "请先更新电脑上的 Tether";
+  if (stage !== "registration") return stage;
+  const message = nodeRaw(error);
+  if (message.endsWith("is not a known push service")) return "unsupported-service";
+  if (/^(auth|p256dh) is not a valid key$|^endpoint /.test(message)) return "invalid-subscription";
+  if (message.startsWith("webpush: save subscriptions:")) return "save-failed";
+  return stage;
+}
+
 // Different computers run independently. On one computer, always finish the
 // previous write before reading the latest browser subscription and choices.
 function syncPush(link, manual = false) {
@@ -3284,7 +3297,7 @@ function syncPush(link, manual = false) {
     } catch (e) {
       if (!live() || (generation !== undefined && generation !== pushGeneration)) return;
       if (cleaning) return; // the subscription works; the receipt keeps the retry visible
-      if (e.code === "unauthorized") reason = "缺少电脑授权";
+      reason = pushFailure(reason, e);
       link.pushCfg = cfg ? { ...cfg, subscribed: false, reason } : { unavailable: true, reason };
     }
   }).finally(() => {
@@ -3347,7 +3360,7 @@ async function paintPushGaps() {
       }
       const active = items.filter((l) => pushCurrent(l, sub));
       const missing = items.filter((l) => !active.includes(l));
-      if (active.length) rows.push(row(`已连接：${pushNames(active)}`));
+      if (active.length) rows.push(row(`已开启来自「${pushNames(active)}」的通知`));
       const pending = active.filter((l) => pushReceipt(l)?.pending?.length);
       if (pending.length) rows.push(row(`旧推送地址待清理：${pushNames(pending)}`, pending, "重试清理",
         () => Promise.all(pending.map((l) => syncPush(l, true)))));
@@ -3355,14 +3368,24 @@ async function paintPushGaps() {
         const affected = missing.filter((link) => link.pushCfg.reason === reason);
         const names = pushNames(affected);
         const retry = () => Promise.all(affected.map((link) => syncPush(link, true)));
-        if (reason === "preferences") {
-          rows.push(row(`「${names}」可能仍按原设置推送。`, affected, "重新保存", retry));
+        if (!sub) {
+          rows.push(row(`在这台设备上接收「${names}」的通知`, affected, "开启通知"));
+        } else if (reason === "preferences" || reason === "preferences-denied" || reason === "preferences-upgrade") {
+          const hint = reason === "preferences-denied" ? "请先在电脑上允许这台设备修改通知选项" :
+            reason === "preferences-upgrade" ? "请先更新电脑上的 Tether 再修改选项" : "刚改的选项还没确认保存";
+          rows.push(row(`「${names}」的通知已开启，${hint}。`, affected, "重新保存", retry));
+        } else if (reason === "unsupported-service") {
+          rows.push(row(`「${names}」不支持这个浏览器的通知服务。请换个浏览器打开 Tether。`));
+        } else if (reason === "invalid-subscription") {
+          rows.push(row(`未能开启「${names}」的通知：浏览器提供的通知信息无效。`, affected, "重试开启", retry));
+        } else if (reason === "save-failed") {
+          rows.push(row(`「${names}」未能保存这台设备的通知设置。`, affected, "重试开启", retry));
         } else if (reason === "registration") {
-          rows.push(row(`可能收不到「${names}」的通知。`, affected, "重新连接", retry));
+          rows.push(row(`浏览器已允许通知，但「${names}」还没确认向这台设备发送提醒。`, affected, "重试开启", retry));
         } else if (reason) {
           rows.push(row(`${reason}：${names}`, affected, "重试", retry));
         } else {
-          rows.push(row(`${sub ? "待更新" : "待连接"}：${names}`, affected, sub ? "更新设置" : "连接推送"));
+          rows.push(row(`「${names}」的通知设置待更新`, affected, "更新设置", retry));
         }
       }
     }
@@ -5516,8 +5539,12 @@ async function renderConversation(host, id) {
     });
   };
   rowTaps(thread);
-  if (host === "cursor" && link) {
-    watchImages(thread, { nodeId: link.node.id, id, ready: () => link.ready, call: (args, manual) => guardedCall(link, "conversation.image", args, manual) });
+  if ((host === "cursor" || host === "codex") && link && !link.guest) {
+    watchImages(thread, {
+      nodeId: link.node.id, host, id, ready: () => link.ready,
+      call: (args, manual) => guardedCall(link, "conversation.image", host === "cursor" ? args : { ...args, host }, manual),
+      preview: args => guardedCall(link, "conversation.preview", { ...args, host }, true),
+    });
   }
   // where older messages start: shown (as a spinner) only while they load, hidden when there are none
   const older = el("div", { class: "older", role: "status", "aria-label": "更早的消息", hidden: true }, workMark());
@@ -10663,6 +10690,35 @@ function paintRowActivity(li, host, activity, source) {
 // showSoftware false and looks as it did. The active filter passes true:
 // a software heading, then that host's workspace groups. Folding a
 // workspace stops at the next workspace or the next software heading.
+function groupSideChats(rows) {
+  const byID = new Map(rows.map(row => [row.id, row]));
+  const children = new Map();
+  for (const row of rows) {
+    const parent = row.parent;
+    if (!parent?.id || parent.id === row.id) continue;
+    if (!byID.has(parent.id)) byID.set(parent.id, { id: parent.id, title: parent.title, workspace: row.workspace });
+    if (!children.has(parent.id)) children.set(parent.id, []);
+    children.get(parent.id).push(row);
+  }
+  const ordered = [];
+  const seen = new Set();
+  const add = (row, nested) => {
+    if (seen.has(row.id)) return;
+    seen.add(row.id);
+    ordered.push(nested ? { ...row, sideChat: true } : row);
+    for (const child of children.get(row.id) || []) add(child, true);
+  };
+  for (let row of rows) {
+    const path = new Set();
+    while (byID.has(row.parent?.id) && !path.has(row.id)) {
+      path.add(row.id);
+      row = byID.get(row.parent.id);
+    }
+    add(row, false);
+  }
+  return ordered;
+}
+
 function uiPaintList(ul, link, sections, emptyText, showSoftware) {
   if (!ul) return;
   const blocks = [];
@@ -10726,7 +10782,7 @@ function uiPaintList(ul, link, sections, emptyText, showSoftware) {
       const collapsed = workspaceFolds.has(heading.dataset.foldKey);
       heading.querySelector("button").setAttribute("aria-expanded", String(!collapsed));
       place(heading);
-      for (const c of conversations) {
+      for (const c of host === "codex" ? groupSideChats(conversations) : conversations) {
         if (link && c.id) {
           const titleKey = convKey(host, c.id);
           const keptTitle = link.titles.get(titleKey);
@@ -10747,10 +10803,11 @@ function uiPaintList(ul, link, sections, emptyText, showSoftware) {
         // is doing, where the node says (Cursor's wording, as on the live line of its thread)
         const keptRow = link && c.id ? link.titles.get(convKey(host, c.id)) : "";
         const markHost = host === "cursor" && c.source === "molten" ? "cursor-molten" : host;
+        li.classList.toggle("side-chat", !!c.sideChat);
         li.querySelector("a.conv").dataset.host = markHost;
         markTitle(li.querySelector(".title"), blankTitle(c.title) && keptRow && !blankTitle(keptRow) ? keptRow : (c.title || "未命名对话"), live, dot, markHost);
         paintRowActivity(li, host, live ? c.activity : null, c.source);
-        li.querySelector(".when").textContent = shortWhen(c.updated_at);
+        li.querySelector(".when").textContent = c.updated_at ? shortWhen(c.updated_at) : "";
         li.dataset.updated = String(Number(c.updated_at) || 0);
         li.hidden = collapsed;
         // only what needs a look gets a tag: a finished conversation has none, a working one has its mark

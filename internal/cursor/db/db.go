@@ -268,14 +268,15 @@ func (r *Reader) Check(ctx context.Context) error {
 
 // Conversation is one row of conversations.list.
 type Conversation struct {
-	ID         string `json:"id"`
-	Title      string `json:"title"`
-	Workspace  string `json:"workspace"`
-	UpdatedAt  int64  `json:"updated_at"` // unix ms
-	Status     string `json:"status"`     // Cursor's composer status: none | completed | aborted
-	Generating bool   `json:"generating"`
-	Asking     bool   `json:"asking"`            // set by the node: an agent waits on a question or an approval
-	Offline    bool   `json:"offline,omitempty"` // set by a host when this row is from a cold index because the app is down
+	Parent     *RelatedItem `json:"parent,omitempty"`
+	ID         string       `json:"id"`
+	Title      string       `json:"title"`
+	Workspace  string       `json:"workspace"`
+	UpdatedAt  int64        `json:"updated_at"` // unix ms
+	Status     string       `json:"status"`     // Cursor's composer status: none | completed | aborted
+	Generating bool         `json:"generating"`
+	Asking     bool         `json:"asking"`            // set by the node: an agent waits on a question or an approval
+	Offline    bool         `json:"offline,omitempty"` // set by a host when this row is from a cold index because the app is down
 	// Unread is set by the node while a Cursor window says what its sidebar
 	// shows: whether the row has Cursor's blue dot.
 	Unread    *bool `json:"unread,omitempty"`

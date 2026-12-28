@@ -35,11 +35,11 @@ var files embed.FS
 // Keep both pins alongside the common cursor style for mixed desktop versions.
 const browserAnnotationStyles = "'self' 'sha256-OUoShR0c3lqWNHEaHdorwfYnp/0EJHI/7QhTEUtan9w=' 'sha256-62lPaUtpvg47KrxPOXYc0Ki8fkE6PNsbY5I9DpyEwZ4=' 'sha256-ZzewhgBFITQeUHvM5w6+OEK1cxiNvPd1ERZK8Kga1C8='"
 
-const csp = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem " + browserAnnotationStyles + "; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem " + browserAnnotationStyles + "; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 // relayCSP is csp on the relay's origin, where the page talks to the relay
 // alone (design D9); %s is the relay's host.
-const relayCSP = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem " + browserAnnotationStyles + "; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://%s; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const relayCSP = "default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem " + browserAnnotationStyles + "; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://%s; frame-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 // relayName and relayShortName are the app's names on the relay's origin,
 // apart from the tailnet one on a home screen.
@@ -50,6 +50,8 @@ const (
 
 // hsts is for the relay's host only: the zone has other sites.
 const hsts = "max-age=31536000"
+
+const previewCSP = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 
 const (
 	versionToken = "@@v@@"      // in index.html and sw.js: the shell's version
@@ -77,7 +79,7 @@ var fixed = map[string]string{
 // served is what this package writes into the files or their headers, in
 // the version's hash with the files: a header added here is in it.
 var served = func() []string {
-	s := []string{csp, relayCSP, hsts, relayName, relayShortName}
+	s := []string{csp, relayCSP, previewCSP, hsts, relayName, relayShortName}
 	for _, k := range slices.Sorted(maps.Keys(fixed)) {
 		s = append(s, k+": "+fixed[k])
 	}
@@ -221,6 +223,11 @@ func serve(assets map[string]asset, extra map[string]string) http.Handler {
 		}
 		for k, v := range fixed {
 			h.Set(k, v)
+		}
+		if r.URL.Path == "/app/preview.html" {
+			h.Set("Content-Security-Policy", previewCSP)
+			h.Set("X-Frame-Options", "SAMEORIGIN")
+			h.Set("X-DNS-Prefetch-Control", "off")
 		}
 		h.Set("Content-Type", a.ctype)
 		switch {
