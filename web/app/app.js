@@ -5684,7 +5684,8 @@ async function renderConversation(host, id) {
     if (!on && pics.count() === 0) pics.strip.hidden = true;
   };
   const quickReplies = el("div", { class: "quick-replies ai", hidden: true, "aria-label": "AI 建议" });
-  const composer = el("div", { class: `composer${h.models || cont ? "" : " lean"}` }, el("label", { for: "msg" }, "消息"), pics?.strip, quickReplies, text, el("div", { class: "row" }, pics?.button, picker?.chip, short?.mark, usage?.button, cont, stop, resume, send), pics?.input);
+  const mode = h.codexQueue ? codexSendMode(state) : null;
+  const composer = el("div", { class: `composer${h.models || cont ? "" : " lean"}` }, el("label", { for: "msg" }, "消息"), pics?.strip, quickReplies, text, el("div", { class: "row" }, pics?.button, picker?.chip, short?.mark, usage?.button, cont, mode, stop, resume, send), pics?.input);
   if (usage) composer.append(usage.pop);
   fitChipLine(composer);
   state.composer = composer;
@@ -5876,8 +5877,9 @@ async function renderConversation(host, id) {
   showPlace(state);
   void picker?.refresh().then(() => { if (text.isConnected) short?.paint(); });
 
-  const submitMessage = (immediate, previous = null) => {
+  const submitMessage = (immediate, previous = null, sendMode = "") => {
     if (current !== state || state.missing || state.followupsLocked || send.disabled) return;
+    const selection = previous?.selection ?? state.modeRevision;
     busy(send, async () => {
       const typed = previous?.typed ?? text.value;
       const t = previous?.body ?? (short ? short.take() : typed);
@@ -5904,7 +5906,7 @@ async function renderConversation(host, id) {
       }
       let r;
       try {
-        r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(immediate ? { immediate: true } : {}), ...(h.cursorQueue ? { with_cursor: true } : {}) });
+        r = await hostCall(link, host, "send", { id, text: t, ...choice, ...(immediate ? { immediate: true } : {}), ...(sendMode ? { send_mode: sendMode } : {}), ...(h.cursorQueue ? { with_cursor: true } : {}) });
       } catch (err) {
         if (host === "codex" && !echo.hasAttribute("data-echo")) {
           fallback?.remove();
@@ -5926,8 +5928,8 @@ async function renderConversation(host, id) {
         state.lastAcceptedSend = null;
         if (link.node.id) forgetAcceptedComposerSend(link.node.id, host, id);
         const blocked = immediate && host === "codex" && err?.code === "unavailable" &&
-          /^Codex (live input requires a shared desktop|is still starting the previous turn); nothing was sent$/.test(nodeRaw(err));
-        const separate = !!text.value || (pics?.count() ?? 0) !== attached.length ||
+          /^Codex (cannot steer this turn|live input requires a shared desktop|is still starting the previous turn); nothing was sent$/.test(nodeRaw(err));
+        const separate = !!previous || !!text.value || (pics?.count() ?? 0) !== attached.length ||
           attached.some(id => !pics?.ids().includes(id));
         if (!separate && !previous) {
           text.value = typed;
@@ -5935,10 +5937,11 @@ async function renderConversation(host, id) {
           short?.paint();
           saveDraft();
         }
-        if (blocked && current === state) {
-          const reason = nodeRaw(err).includes("shared desktop") ? "Codex 桌面端未共享，暂时无法插话" : "上一条还在启动，请稍后再试";
-          const pending = separate ? { typed, body: t, attached, choice } : null;
-          const enqueue = el("button", { type: "button", class: "btn small", onclick: () => submitMessage(false, pending) }, "改为排队");
+        if ((blocked || (mode && separate && !previous)) && current === state) {
+          const reason = !blocked ? "这条未发出" : nodeRaw(err).includes("shared desktop") ? "Codex 桌面端未共享，暂时无法插话"
+            : nodeRaw(err).includes("cannot steer") ? "当前轮次不能插话" : "上一条还在启动，请稍后再试";
+          const pending = separate ? { typed, body: t, attached, choice, selection } : null;
+          const enqueue = el("button", { type: "button", class: "btn small", onclick: () => blocked ? submitMessage(false, pending, "queue") : submitMessage(immediate, pending, sendMode) }, blocked ? "改为排队" : "重试");
           const preview = separate ? el("span", { class: "pending-preview", title: typed }, attached.length ? `[${attached.length} 张图片] ${typed}` : typed) : null;
           const row = el("div", { class: "live-send-fallback", role: "status", "data-previous": separate }, el("span", {}, reason, preview), enqueue);
           if (pending) {
@@ -5946,7 +5949,8 @@ async function renderConversation(host, id) {
             pending.row = row;
             row.append(iconButton(el("button", { type: "button", class: "btn small", onclick: () => row.remove() }), "close", "关闭未发送提示"));
           }
-          text.before(row);
+          if (previous?.row.isConnected) previous.row.replaceWith(row);
+          else text.before(row);
           return;
         }
         if (err?.code === "unavailable" && /follow-ups aren't available/i.test(nodeRaw(err))) {
@@ -5960,6 +5964,7 @@ async function renderConversation(host, id) {
         throw err;
       }
       const queued = !!r?.queued;
+      if (mode && selection === state.modeRevision) state.resetSendMode();
       fallback?.remove();
       state.resumable = false; // the message is the next turn
       if (queued && host === "codex") queueEcho(state, echo, r);
@@ -5994,7 +5999,11 @@ async function renderConversation(host, id) {
       if (!queued) setTimeout(() => (host === "cursor" ? settleOpen(state) : pullNew(state)), host === "cursor" ? 1000 : 1200);
     });
   };
-  send.addEventListener("click", () => submitMessage(h.immediateSend));
+  send.addEventListener("click", () => {
+    const selected = mode?.value || "";
+    const immediate = selected === "follow" ? state.codexFollowUp !== "queue" : selected ? selected === "steer" : h.immediateSend;
+    submitMessage(immediate, null, selected);
+  });
   cont?.addEventListener("click", (e) => {
     if (state.missing || state.followupsLocked) return;
     busy(e.currentTarget, async () => {
@@ -7348,14 +7357,73 @@ function pullNew(state) {
   return state.pulling;
 }
 
-async function loadQueue(state) {
+function codexSendMode(state) {
+  const control = menuSelect({ id: "codex-send-mode", class: "codex-send-mode", "aria-label": "本条发送方式" });
+  const follow = el("option", { value: "follow", "data-short-label": "跟随" }, "跟随 Codex");
+  control.append(follow, el("option", { value: "queue" }, "排队"), el("option", { value: "steer" }, "插话"));
+  const trigger = control.querySelector(".menu-select-trigger");
+  const sync = () => {
+    control.toggleAttribute("data-override", control.value !== "follow");
+    const help = { follow: follow.textContent, queue: "本条等当前回复结束再发", steer: "本条插入当前回复" };
+    trigger.title = help[control.value];
+    trigger.setAttribute("aria-label", "本条发送方式：" + trigger.title);
+  };
+  state.modeRevision = 0;
+  control.addEventListener("change", () => {
+    state.modeRevision++;
+    sync();
+  });
+  state.resetSendMode = () => {
+    control.value = "follow";
+    sync();
+  };
+  state.showFollowUp = (value) => {
+    if (state.codexFollowUp === value) return;
+    state.codexFollowUp = value;
+    follow.textContent = value === "queue" ? "跟随 Codex（排队）" : value === "steer" ? "跟随 Codex（插话）" : "跟随 Codex";
+    sync();
+  };
+  state.resetSendMode();
+  return control;
+}
+
+function refreshCodexQueue() {
+  if (document.visibilityState !== "visible" || !current?.showFollowUp || current.legacyQueue || !current.link.ready || current.queueLoading || queueMoves.pending) return;
+  loadQueue(current, true);
+}
+
+setInterval(refreshCodexQueue, 2500);
+document.addEventListener("visibilitychange", refreshCodexQueue);
+
+async function loadQueue(state, poll = false) {
   const gen = state.queueGen || 0;
+  const ticket = {};
+  state.queueLoading = ticket;
   try {
-    const reply = await state.link.call("queue.list", { id: state.id, with_cursor: true });
-    if ((state.queueGen || 0) !== gen) return;
+    const reply = await state.link.call("queue.list", { id: state.id, with_cursor: true, ...(state.showFollowUp && !state.legacyQueue ? { with_codex: true } : {}) });
+    if ((state.queueGen || 0) !== gen || state.queueLoading !== ticket || current !== state) return;
+    if (state.showFollowUp) {
+      state.legacyQueue = !Array.isArray(reply?.codex_items);
+      state.showFollowUp(reply?.codex_follow_up);
+      const snapshot = JSON.stringify(reply);
+      state.queueReadFailed = false;
+      if (poll && snapshot === state.queueSnapshot) return;
+      state.queueSnapshot = snapshot;
+    }
     renderQueue(state, reply);
   } catch (e) {
-    // queue stays as it was
+    if (state.showFollowUp && !state.legacyQueue && (e?.code === "unsupported" || e?.code === "unauthorized")) {
+      state.legacyQueue = true;
+      return loadQueue(state);
+    }
+    if (state.showFollowUp && !state.legacyQueue && !conn.notConnected(e) && !state.queueReadFailed) {
+      state.queueReadFailed = true;
+      console.error("[Codex] queue read failed", e?.code);
+      toast(errorText(e), "error", errorRawMuted(e));
+    }
+    return;
+  } finally {
+    if (state.queueLoading === ticket) state.queueLoading = null;
   }
 }
 
@@ -7367,6 +7435,11 @@ function hearQueue(state, reply, count = 0, ts = 0) {
   if (state.queueAt && at < state.queueAt) return;
   state.queueAt = at;
   state.queueGen = (state.queueGen || 0) + 1;
+  state.queueSnapshot = null;
+  if (reply?.codex_changed) {
+    loadQueue(state);
+    return;
+  }
   renderQueue(state, reply, count);
 }
 
@@ -7455,15 +7528,41 @@ function queueFaceLine(page, face) {
 // renderQueue shows a conversation's queue. count is given when items are
 // only the first of them (the queue the cache kept, shown until the node's
 // is read). reply is queue.list, queue.changed, or the cache's shape.
+function preserveQueueEdit(state, box) {
+  const field = box.querySelector("textarea.queue-edit");
+  if (!field || field.value === state.queueEditing.text || !field.value.trim()) return;
+  const draft = field.value;
+  const preview = el("span", { class: "pending-preview", title: draft }, draft);
+  const row = el("div", { class: "live-send-fallback", role: "status", "data-previous": true },
+    el("span", {}, "原消息已离开队列，编辑稿已保留", preview),
+    el("button", { type: "button", class: "btn small", onclick: async () => {
+      if (await writeClipboard(draft)) toast("已复制编辑稿");
+      else {
+        const copy = el("textarea", { readonly: true, "aria-label": "编辑稿" });
+        copy.value = draft;
+        preview.replaceChildren(copy);
+        copy.select();
+      }
+    } }, "复制"));
+  row.append(iconButton(el("button", { type: "button", class: "btn small", onclick: () => row.remove() }), "close", "丢弃编辑稿"));
+  state.text.before(row);
+}
+
 function renderQueue(state, reply, count = 0) {
   const box = $("queue");
   if (!box || current !== state) return;
   const host = hostOf(state.host);
   const { id, link } = state;
   const parts = queueParts(reply, host.cursorQueue && state.queue && Array.isArray(state.queue.cursor) ? state.queue.cursor : []);
-  const items = parts.items;
+  const nativeArgs = host.codexQueue ? { with_codex: true } : {};
+  if (host.codexQueue && Array.isArray(reply?.codex_items)) {
+    state.codexRows = reply.codex_items.map(({ item_id, preview, editable }) => ({ item_id, preview, editable, native: true }));
+  }
+  const native = state.codexRows || [];
+  const items = native.concat(parts.items);
   for (const echo of [...state.echoes]) {
-    if (echo.queued && !echo.nativeQueue && items.some(item => item.item_id === echo.queueId)) dropEcho(state, echo.node);
+    const key = echo.nativeQueue ? "codex_" + echo.queueId : echo.queueId;
+    if (echo.queued && items.some(item => item.item_id === key)) dropEcho(state, echo.node);
   }
   const cursor = host.cursorQueue
     ? parts.cursor.map((it) => ({ item_id: it.id || it.item_id, preview: it.preview, model: it.model }))
@@ -7474,6 +7573,7 @@ function renderQueue(state, reply, count = 0) {
     return;
   }
   if (state.queueEditing && !items.some(it => it.item_id === state.queueEditing.item)) {
+    if (host.codexQueue) preserveQueueEdit(state, box);
     state.queueEditing = null;
     toast("这条排队已经不在了");
   }
@@ -7482,10 +7582,11 @@ function renderQueue(state, reply, count = 0) {
   if (editor) editor.redraw = () => renderQueue(state, reply, count);
   const focused = box.contains(document.activeElement) ? document.activeElement.closest(".queue-grip")?.closest("li")?.dataset.queueKey : null;
   const previousMotion = queueMotionSnapshot(box);
-  const total = Math.max(count, items.length + cursor.length);
+  const cachedCount = Math.max(count, parts.items.length + cursor.length);
+  const total = cachedCount + native.length;
   // the cache keeps the queue as last seen (keepThread); full text stays off the disk
   const clip = (it) => ({ id: it.item_id, preview: it.preview, model: typeof it.model === "string" ? it.model : "" });
-  const kept = total ? { count: total, items: items.map(clip), ...(cursor.length ? { cursor: cursor.map(clip) } : {}) } : null;
+  const kept = cachedCount ? { count: cachedCount, items: parts.items.map(clip), ...(cursor.length ? { cursor: cursor.map(clip) } : {}) } : null;
   if (JSON.stringify(kept) !== JSON.stringify(state.queue)) {
     state.queue = kept;
     keepThread(state);
@@ -7500,7 +7601,7 @@ function renderQueue(state, reply, count = 0) {
   const canEdit = !editor && !link.denied?.has("unsupported:queue.edit");
   const act = (label, action, args) =>
     iconButton(el("button", { class: "btn small", type: "button", onclick: (e) => busy(e.currentTarget, async () => {
-      const result = await link.call(action, { id, with_cursor: true, ...args });
+      const result = await link.call(action, { id, with_cursor: true, ...nativeArgs, ...args });
       // Some desktop adapters acknowledge cancellation without a snapshot.
       if (result?.cancelled) await loadQueue(state);
       else hearQueue(state, result);
@@ -7560,7 +7661,7 @@ function renderQueue(state, reply, count = 0) {
                     editor.saving = ta.readOnly = cancel.disabled = true;
                     const gen = state.queueGen;
                     try {
-                      const result = await tapCall(link, "queue.edit", { id, item_id: it.item_id, text: ta.value, expected_text: editor.text, with_cursor: true });
+                      const result = await tapCall(link, "queue.edit", { id, item_id: it.item_id, text: ta.value, expected_text: editor.text, with_cursor: true, ...nativeArgs });
                       if (current !== state || state.queueEditing !== editor) return;
                       state.queueEditing = null;
                       if (state.queueGen === gen) hearQueue(state, result);
@@ -7574,6 +7675,7 @@ function renderQueue(state, reply, count = 0) {
                         throw new Error("另一端已修改这条消息，请复制你的改动后重新打开");
                       }
                       if (err?.code === "unsupported" || /no such queue item/.test(nodeRaw(err))) {
+                        if (host.codexQueue) preserveQueueEdit(state, box);
                         state.queueEditing = null;
                         loadQueue(state);
                       }
@@ -7633,7 +7735,7 @@ function renderQueue(state, reply, count = 0) {
                   el("span", {}, stopFirst ? "停止并发出" : "立即发出"),
                   uiIcon("enter"),
                 );
-          const edit = canEdit
+          const edit = canEdit && (!it.native || it.editable)
             ? iconButton(
                 el("button", {
                   class: "btn small",
@@ -7642,14 +7744,14 @@ function renderQueue(state, reply, count = 0) {
                   onclick: (e) =>
                     busy(e.currentTarget, async () => {
                       const gen = state.queueGen;
-                      const r = await tapCall(link, "queue.list", { id, full_item: it.item_id, with_cursor: true });
+                      const r = await tapCall(link, "queue.list", { id, full_item: it.item_id, with_cursor: true, ...nativeArgs });
                       if (current !== state || state.queueEditing || queueFolded()) return;
                       if (state.queueGen !== gen) {
-                        if (!state.queue?.items.some(entry => entry.id === it.item_id)) toast("这条排队已经不在了");
+                        if (!state.queue?.items.some(entry => entry.id === it.item_id) && !state.codexRows?.some(entry => entry.item_id === it.item_id)) toast("这条排队已经不在了");
                         else toast("队列已更新，请重新编辑");
                         return;
                       }
-                      const listed = queueParts(r, host.cursorQueue && state.queue && Array.isArray(state.queue.cursor) ? state.queue.cursor : []).items;
+                      const listed = it.native ? r.codex_items || [] : queueParts(r, host.cursorQueue && state.queue && Array.isArray(state.queue.cursor) ? state.queue.cursor : []).items;
                       const row = listed.find((x) => x.item_id === it.item_id);
                       if (!row || typeof row.text !== "string") {
                         hearQueue(state, r);
@@ -7665,7 +7767,9 @@ function renderQueue(state, reply, count = 0) {
               )
             : null;
           const preview = el("p", { class: "text", title: it.preview, onclick: edit ? () => edit.click() : null, "data-editable": !!edit }, it.preview);
-          return el("li", { "data-queue-key": it.item_id }, preview, it.share ? el("span", { class: "queue-share" }, "来自分享") : null, modelTag(it), el("div", { class: "row" }, sendNow, edit, act("取消", "queue.cancel", { item_id: it.item_id }), items.length > 1 ? grip() : null));
+          const source = host.codexQueue ? el("span", { class: "queue-local" }, it.native ? "Codex" : "Tether") : null;
+          const movable = (it.native ? native : parts.items).length > 1;
+          return el("li", { "data-queue-key": it.item_id, "data-codex": !!it.native }, source, preview, it.share ? el("span", { class: "queue-share" }, "来自分享") : null, modelTag(it), el("div", { class: "row" }, sendNow, edit, act("取消", "queue.cancel", { item_id: it.item_id }), movable ? grip() : null));
         }),
       )
     : null;
@@ -7676,7 +7780,13 @@ function renderQueue(state, reply, count = 0) {
       allowed: () => !conn.held(),
       moved: (row, _from, to) => {
         queueHeld = null; // the node's answer to the move is newer than what waited
-        const args = { id, item_id: row.dataset.queueKey, position: to + 1, with_cursor: true };
+        const isNative = row.hasAttribute("data-codex");
+        if (isNative !== (to < native.length)) {
+          loadQueue(state);
+          toast("Codex 和 Tether 队列只能分别排序");
+          return;
+        }
+        const args = { id, item_id: row.dataset.queueKey, position: to + 1 - (isNative ? 0 : native.length), with_cursor: true, ...nativeArgs };
         queueMoves.pending++;
         queueMoves.chain = queueMoves.chain.then(async () => {
           let next, failed;

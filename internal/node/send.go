@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Miks221/tether-public/internal/capability"
+	"github.com/Miks221/tether-public/internal/codex"
 	"github.com/Miks221/tether-public/internal/cursor/adapters"
 	"github.com/Miks221/tether-public/internal/cursor/hooks"
 	"github.com/Miks221/tether-public/internal/protocol"
@@ -964,7 +965,7 @@ func queueFullItem(args json.RawMessage) string {
 	return a.FullItem
 }
 
-func (n *Node) queueList(_ context.Context, _ Caller, args json.RawMessage) (any, error) {
+func (n *Node) queueList(ctx context.Context, caller Caller, args json.RawMessage) (any, error) {
 	conv, _, _, err := n.queueArgs(args)
 	if err != nil {
 		return nil, err
@@ -978,13 +979,19 @@ func (n *Node) queueList(_ context.Context, _ Caller, args json.RawMessage) (any
 			return nil, protocol.NewError(protocol.CodeBadRequest, "no such queue item")
 		}
 	}
+	if queueWantsCodex(args) {
+		return n.codexQueueList(ctx, caller, conv, full)
+	}
 	return n.queueReplyOf(conv, queueWantsCursor(args), full), nil
 }
 
-func (n *Node) queuePrioritize(ctx context.Context, _ Caller, args json.RawMessage) (any, error) {
+func (n *Node) queuePrioritize(ctx context.Context, caller Caller, args json.RawMessage) (any, error) {
 	conv, item, _, err := n.queueArgs(args)
 	if err != nil {
 		return nil, err
+	}
+	if strings.HasPrefix(item, codexQueuePrefix) && queueWantsCodex(args) {
+		return n.codexQueueChange(ctx, caller, conv, codex.QueueRequest{ID: item, Action: "move", Position: 1})
 	}
 	if err := n.refuseMoltenComputerEdit(ctx, conv, item); err != nil {
 		return nil, err
@@ -996,10 +1003,13 @@ func (n *Node) queuePrioritize(ctx context.Context, _ Caller, args json.RawMessa
 	return n.queueResult(conv, items, err, queueWantsCursor(args))
 }
 
-func (n *Node) queueMove(ctx context.Context, _ Caller, args json.RawMessage) (any, error) {
+func (n *Node) queueMove(ctx context.Context, caller Caller, args json.RawMessage) (any, error) {
 	conv, item, pos, err := n.queueArgs(args)
 	if err != nil {
 		return nil, err
+	}
+	if strings.HasPrefix(item, codexQueuePrefix) && queueWantsCodex(args) {
+		return n.codexQueueChange(ctx, caller, conv, codex.QueueRequest{ID: item, Action: "move", Position: pos})
 	}
 	if err := n.refuseMoltenComputerEdit(ctx, conv, item); err != nil {
 		return nil, err
@@ -1011,10 +1021,13 @@ func (n *Node) queueMove(ctx context.Context, _ Caller, args json.RawMessage) (a
 	return n.queueResult(conv, items, err, queueWantsCursor(args))
 }
 
-func (n *Node) queueCancel(ctx context.Context, _ Caller, args json.RawMessage) (any, error) {
+func (n *Node) queueCancel(ctx context.Context, caller Caller, args json.RawMessage) (any, error) {
 	conv, item, _, err := n.queueArgs(args)
 	if err != nil {
 		return nil, err
+	}
+	if strings.HasPrefix(item, codexQueuePrefix) && queueWantsCodex(args) {
+		return n.codexQueueChange(ctx, caller, conv, codex.QueueRequest{ID: item, Action: "cancel"})
 	}
 	if skip, queued, err := n.moltenComputerItem(ctx, conv, item); err != nil {
 		return nil, err
@@ -1038,7 +1051,7 @@ func (n *Node) queueCancel(ctx context.Context, _ Caller, args json.RawMessage) 
 	return n.queueResult(conv, items, err, queueWantsCursor(args))
 }
 
-func (n *Node) queueEdit(ctx context.Context, _ Caller, args json.RawMessage) (any, error) {
+func (n *Node) queueEdit(ctx context.Context, caller Caller, args json.RawMessage) (any, error) {
 	conv, item, _, err := n.queueArgs(args)
 	if err != nil {
 		return nil, err
@@ -1058,6 +1071,12 @@ func (n *Node) queueEdit(ctx context.Context, _ Caller, args json.RawMessage) (a
 	}
 	if strings.TrimSpace(a.Text) == "" || strings.ContainsRune(a.Text, 0) || len(a.Text) > queue.MaxText || !utf8.ValidString(a.Text) {
 		return nil, protocol.NewError(protocol.CodeBadRequest, "text must be non-empty, at most 64 KiB")
+	}
+	if strings.HasPrefix(item, codexQueuePrefix) && queueWantsCodex(args) {
+		if a.Expected == nil {
+			return nil, protocol.NewError(protocol.CodeBadRequest, "queue message changed during edit")
+		}
+		return n.codexQueueChange(ctx, caller, conv, codex.QueueRequest{ID: item, Action: "edit", Text: a.Text, Expected: *a.Expected})
 	}
 	if err := n.refuseMoltenComputerEdit(ctx, conv, item); err != nil {
 		return nil, err

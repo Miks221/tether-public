@@ -38,27 +38,29 @@ const (
 
 // codexHost is the node's side of the Codex desktop app.
 type codexHost struct {
-	paths     codex.Paths
-	canResume func() bool
-	disabled  bool
-	retry     time.Duration // between attempts to open the history; tests shorten it
+	paths       codex.Paths
+	nativeQueue func(context.Context, codex.Paths, codex.Thread, codex.QueueRequest) (codex.QueueResult, error)
+	canResume   func() bool
+	disabled    bool
+	retry       time.Duration // between attempts to open the history; tests shorten it
 
-	mu      sync.Mutex
-	reader  *codex.Reader
-	readErr error
-	readAt  time.Time
-	firsts  map[string]firstTurn // managed turns still in tether's app-server
-	created map[string]bool      // reserved while starting; not evidence of a running turn
-	slots   int                  // managed turns starting or running, not ones only waiting on the phone
-	parked  map[string]int       // approvals waiting, per conversation
-	freed   map[string]bool      // the slot was released while parked
-	asks    map[string]*codexPending
-	askN    map[string]int
-	closed  bool
-	runs    sync.WaitGroup  // first turns and their hand-offs
-	gen     map[string]bool // generating, as the watcher last saw it
-	since   int64           // newest thread update the watcher has seen (unix ms)
-	retries map[string]*codexRetry
+	mu            sync.Mutex
+	reader        *codex.Reader
+	readErr       error
+	readAt        time.Time
+	firsts        map[string]firstTurn // managed turns still in tether's app-server
+	created       map[string]bool      // reserved while starting; not evidence of a running turn
+	slots         int                  // managed turns starting or running, not ones only waiting on the phone
+	parked        map[string]int       // approvals waiting, per conversation
+	freed         map[string]bool      // the slot was released while parked
+	asks          map[string]*codexPending
+	askN          map[string]int
+	closed        bool
+	runs          sync.WaitGroup  // first turns and their hand-offs
+	gen           map[string]bool // generating, as the watcher last saw it
+	since         int64           // newest thread update the watcher has seen (unix ms)
+	retries       map[string]*codexRetry
+	nativePending map[string]bool
 
 	models      []codexModel // Codex's model list, read at modelsAt
 	modelsAt    time.Time
@@ -72,10 +74,11 @@ type codexHost struct {
 func newCodexHost(cfg config.Codex, now time.Time) *codexHost {
 	paths := codex.Discover(cfg.Home, cfg.Executable)
 	return &codexHost{
-		paths: paths, canResume: sync.OnceValue(paths.SupportsResume), disabled: cfg.Disabled, retry: 30 * time.Second,
+		nativeQueue: codex.SharedQueue,
+		paths:       paths, canResume: sync.OnceValue(paths.SupportsResume), disabled: cfg.Disabled, retry: 30 * time.Second,
 		firsts: map[string]firstTurn{}, created: map[string]bool{}, gen: map[string]bool{},
-		retries: map[string]*codexRetry{},
-		since:   now.Add(-codexLookback).UnixMilli(), send: make(chan struct{}, 1),
+		retries: map[string]*codexRetry{}, nativePending: map[string]bool{},
+		since: now.Add(-codexLookback).UnixMilli(), send: make(chan struct{}, 1),
 	}
 }
 
@@ -286,6 +289,7 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 		Effort      string   `json:"effort"` // optional: likewise, the reasoning effort
 		Attachments []string `json:"attachments,omitempty"`
 		Immediate   bool     `json:"immediate,omitempty"`
+		SendMode    string   `json:"send_mode,omitempty"`
 	}
 	if err := decodeArgs(args, &a); err != nil {
 		return nil, err
@@ -306,13 +310,30 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 		return nil, err
 	}
 	options := codex.TurnOptions{Model: a.Model, Effort: a.Effort, Images: picturePaths(pics)}
+	switch a.SendMode {
+	case "":
+	case "follow":
+		mode, err := n.codex.paths.FollowUpMode()
+		if err != nil {
+			return nil, protocol.NewError(protocol.CodeUnavailable, "Codex follow-up setting unavailable; choose queue or steer")
+		}
+		a.Immediate = mode == "steer"
+	case "queue", "steer":
+		a.Immediate = a.SendMode == "steer"
+	default:
+		return nil, protocol.NewError(protocol.CodeBadRequest, "invalid Codex send mode")
+	}
+	options.NoQueue = a.SendMode == "steer"
 	n.cancelCodexRetry(a.ID)
-	if _, in := n.codexFirst(a.ID); in {
+	if active, in := n.codexFirst(a.ID); in && (a.SendMode == "" || !codexSharedTurn(active)) {
 		if a.Immediate {
 			reply, handled, err := n.codexSteer(ctx, c, a.ID, a.Text, options)
 			if handled || err != nil {
 				return reply, err
 			}
+		}
+		if a.SendMode == "steer" {
+			return nil, codexSteerBlocked()
 		}
 		if err := n.codexClientSend(a.ID); err != nil {
 			return nil, err
@@ -334,12 +355,15 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	defer done()
 	ctx, cancel := context.WithTimeout(ctx, codexSendBudget)
 	defer cancel()
-	checkTurn := func() (any, bool, error) {
+	checkTurn := func(final bool) (any, bool, error) {
 		state, err := r.State(t)
 		_, managed := n.codexFirst(t.ID)
 		asking := n.codex.asking(t.ID)
-		for attempt := 0; a.Immediate && err == nil && !managed && !state.Generating && !asking && n.hq.awaitingTurn(t.ID, n.now()); attempt++ {
+		for attempt := 0; (a.Immediate || a.SendMode != "") && err == nil && !managed && !state.Generating && !asking && n.hq.awaitingTurn(t.ID, n.now()); attempt++ {
 			if attempt >= 20 || !codexWait(ctx, 200*time.Millisecond) {
+				if a.SendMode != "" && !a.Immediate && ctx.Err() == nil {
+					break
+				}
 				return nil, true, protocol.NewError(protocol.CodeUnavailable, "Codex is still starting the previous turn; nothing was sent")
 			}
 			state, err = r.State(t)
@@ -368,16 +392,32 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 			}
 		}
 		busy := managed || state.Generating || asking || n.hq.awaitingTurn(t.ID, n.now())
-		if busy || n.Queue.Len(t.ID) > 0 {
+		local := n.Queue.Len(t.ID) > 0
+		pending := false
+		if final && !busy && !local && a.SendMode != "" {
+			pending, err = n.codexQueued(ctx, t)
+			if err != nil {
+				return nil, true, err
+			}
+		}
+		if busy || local || pending {
+			if a.SendMode == "steer" {
+				return nil, true, codexSteerBlocked()
+			}
 			if err := n.codexClientSend(t.ID); err != nil {
 				return nil, true, err
+			}
+			if a.SendMode != "" && !local && !asking && (managed || state.Generating || pending) {
+				if native, err := n.codexEnqueueShared(ctx, c, t, a.Text, options); native != nil || err != nil {
+					return native, true, err
+				}
 			}
 			reply, err := n.hostEnqueue(hostCodex, t.ID, a.Text, a.Model, a.Effort, sendSource(c), c.Share, nil, ids, !busy)
 			return reply, true, err
 		}
 		return nil, false, nil
 	}
-	if reply, handled, err := checkTurn(); handled {
+	if reply, handled, err := checkTurn(false); handled {
 		return reply, err
 	}
 	select {
@@ -390,7 +430,7 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 	case <-ctx.Done():
 		return nil, protocol.NewError(protocol.CodeUnavailable, "another Codex message is still being delivered; try again")
 	}
-	if reply, handled, err := checkTurn(); handled {
+	if reply, handled, err := checkTurn(true); handled {
 		return reply, err
 	}
 	if err := n.codexClientSend(t.ID); err != nil {
@@ -413,11 +453,14 @@ func (n *Node) codexSend(ctx context.Context, c Caller, args json.RawMessage) (a
 		return nil, err
 	}
 	if d.SubmissionID != "" {
+		if d.SharedQueue {
+			n.codex.markNativePending(t.ID, true)
+		}
 		n.hq.delivered(t.ID, mark, n.now())
 		return map[string]any{"queued": true, "codex_queue": true, "item_id": d.SubmissionID}, nil
 	}
 	turn := d.TurnID
-	if _, managed := n.codexFirst(t.ID); a.Immediate && !managed && turn != "" {
+	if _, managed := n.codexFirst(t.ID); (a.Immediate || a.SendMode != "") && !managed && turn != "" {
 		n.hq.delivered(t.ID, mark, n.now())
 	}
 	n.log.Info("codex message sent", "conversation", t.ID, "text_bytes", len(a.Text), "pictures", len(pics))
@@ -500,6 +543,9 @@ func (n *Node) codexContinue(ctx context.Context, caller Caller, args json.RawMe
 		}
 		if !st.Resumable {
 			return false, protocol.NewError(protocol.CodeBadRequest, "the last turn of this conversation did not stop midway; nothing to continue")
+		}
+		if pending, err := n.codexQueued(ctx, t); err != nil || pending {
+			return false, busy
 		}
 		return true, nil
 	}

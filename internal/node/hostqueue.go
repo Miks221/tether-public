@@ -1091,6 +1091,9 @@ func (n *Node) codexQueueDeliver(ctx context.Context, conv string, it queue.Item
 	} else if st.Generating {
 		return errHostBusy
 	}
+	if pending, err := n.codexQueued(ctx, t); err != nil || pending {
+		return errHostBusy
+	}
 	d, err := n.codexDeliver(ctx, t, it.Text, codex.TurnOptions{Model: it.Model, Effort: it.Effort, Images: picturePaths(pics), NoQueue: it.ID == "", Execution: n.codexExecution(it.Share)})
 	if errors.Is(err, codex.ErrActiveWriter) {
 		return errHostBusy
@@ -1099,6 +1102,9 @@ func (n *Node) codexQueueDeliver(ctx context.Context, conv string, it queue.Item
 		return err
 	}
 	if d.SubmissionID != "" {
+		if d.SharedQueue {
+			n.codex.markNativePending(t.ID, true)
+		}
 		n.EmitData(protocol.EventConversation, t.ID, map[string]string{"type": "codex", "action": "queued", "item_id": d.SubmissionID})
 		return errCodexQueued // native Codex queue owns it; never requeue locally
 	}

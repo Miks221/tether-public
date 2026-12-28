@@ -41,26 +41,33 @@ func SteerShared(ctx context.Context, paths Paths, thread Thread, expected, text
 	if err := client.initialize(ctx, true); err != nil {
 		return "", err
 	}
+	if err := client.checkShared(ctx, thread, options, policy); err != nil {
+		return "", err
+	}
+	return client.sendSteer(ctx, thread.ID, expected, text, options.Images)
+}
+
+func (client *FirstTurn) checkShared(ctx context.Context, thread Thread, options TurnOptions, policy executionPolicy) error {
 	response, err := client.call(ctx, "thread/resume", map[string]any{"threadId": thread.ID, "excludeTurns": true})
 	if err != nil {
 		var rpc *serverError
 		if errors.As(err, &rpc) && rpc.code == -32600 && rpc.message == "thread "+thread.ID+" already has an active writer" {
-			return "", ErrActiveWriter
+			return ErrActiveWriter
 		}
-		return "", err
+		return err
 	}
 	var resumed threadReply
 	if json.Unmarshal(response, &resumed) != nil || resumed.Thread.ID != thread.ID || !sameFile(resumed.Thread.Path, thread.Rollout) || !sameFile(resumed.Cwd, PlainPath(thread.Cwd)) || !policy.matches(resumed) {
-		return "", ErrSteerOptions
+		return ErrSteerOptions
 	}
 	if !policy.full && (len(resumed.Roots) != 1 || !sameFile(resumed.Roots[0], PlainPath(thread.Cwd))) {
-		return "", ErrSteerOptions
+		return ErrSteerOptions
 	}
 	settings := ModelSettings{Model: resumed.Model, Effort: resumed.Effort}
 	if !settings.permits(options) || len(resumed.Thread.Status.Flags) != 0 {
-		return "", ErrSteerOptions
+		return ErrSteerOptions
 	}
-	return client.sendSteer(ctx, thread.ID, expected, text, options.Images)
+	return nil
 }
 
 func InterruptShared(ctx context.Context, paths Paths, thread, turn string) error {

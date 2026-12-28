@@ -44,7 +44,7 @@ export function menuSelect(attrs = {}) {
 
   function paintTrigger() {
     const o = optionNodes()[index];
-    valueEl.textContent = o ? o.textContent : "";
+    valueEl.textContent = o ? o.dataset?.shortLabel || o.textContent : "";
   }
 
   function paintMenu() {

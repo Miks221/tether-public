@@ -5,12 +5,78 @@ package node
 import (
 	"context"
 	"encoding/json"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/Miks221/tether-public/internal/cursor/db"
 	"github.com/Miks221/tether-public/internal/protocol"
 )
+
+func TestPWACodexFollowUpModes(t *testing.T) {
+	for _, theme := range []string{"classic", "tone"} {
+		t.Run(theme, func(t *testing.T) {
+			page := pairedHostsPage(t)
+			newHostQueues(page)
+			var stage atomic.Int32
+			page.n.Handle("queue.list", func(_ context.Context, _ Caller, raw json.RawMessage) (any, error) {
+				var request struct {
+					WithCodex bool `json:"with_codex"`
+					ID        string
+				}
+				if json.Unmarshal(raw, &request) != nil || !request.WithCodex || request.ID != hostCodexA {
+					t.Error("wrong queue scope")
+				}
+				var items []codexQueueEntry
+				switch stage.Load() {
+				case 0:
+					items = []codexQueueEntry{{ItemID: "codex_row", Preview: "desktop input", Text: "desktop input", Editable: true}}
+				case 1:
+					items = []codexQueueEntry{{ItemID: "codex_row", Preview: "desktop update", Editable: false}}
+				default:
+					items = []codexQueueEntry{}
+				}
+				return map[string]any{"items": []any{}, "codex_items": items, "codex_follow_up": "steer", "codex_queue_available": true}, nil
+			})
+			page.navigate(page.url + "?ui=" + theme + "#/codex/" + hostCodexA)
+			page.settled()
+			page.until("native queue", `document.querySelector('#queue [data-codex]')?.textContent.includes("desktop input")`, uiWait)
+			for _, width := range []int{320, 390, 980} {
+				page.viewport(width, 812)
+				page.until("queue and mode fit", `[...document.querySelectorAll('#codex-send-mode .menu-select-trigger, .composer .send-button, #queue li')].every(node => node.hidden || (node.getBoundingClientRect().left>=0 && node.getBoundingClientRect().right<=innerWidth+1))`, uiWait)
+			}
+			page.click("choose send mode", "#codex-send-mode .menu-select-trigger", "")
+			page.click("only queue this one", "#codex-send-mode-list [role=option]", "排队")
+			page.sendText("quiet addition")
+			req := page.wantAction("codex.conversation.send", "id", hostCodexA)
+			if req.args["send_mode"] != "queue" || req.args["immediate"] == true {
+				t.Fatal("queue interrupted the turn")
+			}
+			page.until("one-shot reset", `document.querySelector("#codex-send-mode")?.value==="follow"`, uiWait)
+			page.click("edit native row", "#queue [data-codex] button[aria-label=编辑]", "")
+			page.fill("edit draft", "#queue textarea.queue-edit", "keep my edit")
+			stage.Store(2)
+			page.until("keep edit after desktop removes row", `document.querySelector(".live-send-fallback .pending-preview")?.textContent==="keep my edit" && !document.querySelector("#queue textarea.queue-edit")`, uiWait)
+			stage.Store(1)
+			page.until("desktop edit arrives", `document.querySelector('#queue [data-codex]')?.textContent.includes("desktop update") && !document.querySelector('#queue [data-codex] [aria-label="编辑"]')`, uiWait)
+			page.click("choose send mode", "#codex-send-mode .menu-select-trigger", "")
+			page.click("steer", "#codex-send-mode-list [role=option]", "插话")
+			page.sendText("urgent addition")
+			req = page.wantAction("codex.conversation.send", "id", hostCodexA)
+			if req.args["send_mode"] != "steer" || req.args["immediate"] != true {
+				t.Fatal("lost steer")
+			}
+			stage.Store(2)
+			page.until("desktop cancellation", `!document.querySelector("#queue [data-codex]")`, uiWait)
+			page.sendText("follow desktop")
+			req = page.wantAction("codex.conversation.send", "id", hostCodexA)
+			if req.args["send_mode"] != "follow" {
+				t.Fatal("mode persisted")
+			}
+			page.clean("native queue")
+		})
+	}
+}
 
 func TestPWACodexExplicitQueueFallback(t *testing.T) {
 	page := pairedHostsPage(t)
@@ -45,6 +111,7 @@ func TestPWACodexSeparateDraftDuringRefusal(t *testing.T) {
 	page.settled()
 	queue.turn(hostCodexA, true)
 	release := make(chan struct{})
+	var attempts atomic.Int32
 	page.n.Handle("codex.conversation.send", func(ctx context.Context, _ Caller, raw json.RawMessage) (any, error) {
 		var request struct {
 			Immediate bool `json:"immediate"`
@@ -57,11 +124,16 @@ func TestPWACodexSeparateDraftDuringRefusal(t *testing.T) {
 		}
 		select {
 		case <-release:
-			return nil, codexNeedsSharedDesktop()
+			if attempts.Add(1) == 1 {
+				return nil, protocol.NewError(protocol.CodeUnavailable, "Codex refused live input; nothing was sent")
+			}
+			return nil, codexSteerBlocked()
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
 	})
+	page.click("send mode", "#codex-send-mode .menu-select-trigger", "")
+	page.click("steer", "#codex-send-mode-list [role=option]", "插话")
 	page.sendText("先插话")
 	page.until("in flight", `document.querySelector("#thread [data-echo]")`, uiWait)
 	page.n.Handle("conversation.attach", func(_ context.Context, _ Caller, raw json.RawMessage) (any, error) {
@@ -88,11 +160,14 @@ func TestPWACodexSeparateDraftDuringRefusal(t *testing.T) {
 	close(release)
 	page.until("separate previous message", `document.querySelector(".pending-preview")?.textContent === "先插话" && !document.querySelector("#msg").value`, uiWait)
 	page.fill("next draft", "#msg", "新草稿")
+	page.click("retry previous only", ".live-send-fallback button", "重试")
+	page.until("only one action for previous message", `document.querySelectorAll(".live-send-fallback").length===1 && document.querySelector(".live-send-fallback button")?.textContent==="改为排队"`, uiWait)
 	page.click("enqueue previous only", ".live-send-fallback button", "改为排队")
 	if request := page.wantAction("codex.conversation.send", "id", hostCodexA); request.args["attachments"] != nil {
 		t.Fatal("the next draft's picture was sent with the previous message")
 	}
 	page.until("draft survives", queueShows("先插话")+` && !document.querySelector(".live-send-fallback") && document.querySelector("#msg").value === "新草稿" && document.querySelector(".attach-item[data-state=done]")`, uiWait)
+	page.until("reset after explicit enqueue", `document.querySelector("#codex-send-mode")?.value==="follow"`, uiWait)
 	page.clean("separate draft")
 }
 

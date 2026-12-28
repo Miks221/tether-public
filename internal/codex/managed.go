@@ -100,6 +100,7 @@ func (r threadReply) matches(t Thread, cwd string) bool {
 type Delivery struct {
 	TurnID       string
 	SubmissionID string
+	SharedQueue  bool
 }
 
 func (turn *FirstTurn) checkRetryQueue(ctx context.Context, id string) error {
@@ -179,7 +180,8 @@ func ResumeTurn(ctx, life context.Context, p Paths, t Thread, cwd, text string, 
 	// The writer remains in charge. Its queue accepts plain input, NOT a
 	// model/effort override or a Resume. Never silently discard those.
 	if errors.Is(err, ErrActiveWriter) && !opt.NoQueue && text != "" && opt.Model == "" && opt.Effort == "" && len(opt.Images) == 0 {
-		receipt.SubmissionID, err = f.enqueue(start, t.ID, text)
+		receipt.SubmissionID, err = f.enqueue(start, t.ID, text, nil)
+		receipt.SharedQueue = err == nil && f.Shared()
 	}
 	f.Kill()
 	<-f.done
@@ -193,13 +195,13 @@ func ResumeTurn(ctx, life context.Context, p Paths, t Thread, cwd, text string, 
 	return nil, receipt, err
 }
 
-func (f *FirstTurn) enqueue(ctx context.Context, thread, text string) (string, error) {
+func (f *FirstTurn) enqueue(ctx context.Context, thread, text string, images []string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	msg := newID()
 	raw, err := f.call(ctx, "thread/queue/add", map[string]any{
-		"threadId": thread, "clientUserMessageId": msg, "input": TurnInput(text, nil),
+		"threadId": thread, "clientUserMessageId": msg, "input": TurnInput(text, images),
 	})
 	if err != nil {
 		return "", dispatchError(err)
