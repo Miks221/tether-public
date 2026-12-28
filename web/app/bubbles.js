@@ -161,8 +161,8 @@ function animateContext(fold) {
     fold.dataset.animating = "true";
     const to = opening ? fold.getBoundingClientRect().height : fold.querySelector("summary").getBoundingClientRect().height;
     const style = getComputedStyle(fold);
-    const duration = parseFloat(style.getPropertyValue(opening ? "--motion-base" : "--motion-fast")) || 120;
-    const running = fold.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: spring("--spring-snappy") });
+    const duration = parseFloat(style.getPropertyValue(opening ? "--motion-glide" : "--motion-medium")) || 220;
+    const running = fold.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: spring() });
     animation = running;
     running.finished.then(() => {
       if (animation !== running) return;

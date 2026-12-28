@@ -29,7 +29,7 @@ import { cameraErrorText, pairingLinkOnly, scanForLink } from "./scan.js";
 import * as conn from "./conn.js";
 import * as nav from "./nav.js";
 import * as gesture from "./gesture.js";
-import { cancelAnims, flipList, heightOpen, leaveOut, measureList, popScale, riseIn } from "./motion.js";
+import { cancelAnims, deferWorkspacePaint, flipList, foldWorkspace, glideSelection, heightOpen, leaveOut, measureList, popScale, riseIn, stopListMotion } from "./motion.js";
 import * as reorder from "./reorder.js";
 import { paint as paintDevices } from "./devices.js";
 import { mountLogin, unmountLogin } from "./login.js";
@@ -3535,11 +3535,13 @@ function render() {
     unmountLogin();
   }
   const activeTab = r.name === "conversation" ? "list" : r.name === "notice" ? (noticeTabOn() ? "notices" : "list") : r.name;
+  const previousTab = document.querySelector("#tabs a[aria-current=page]");
   for (const tab of document.querySelectorAll("#tabs a")) {
     if (tab.dataset.tab === activeTab) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
   syncApprovalsTab();
+  glideSelection(previousTab, document.querySelector("#tabs a[aria-current=page]"));
   if (current && (r.name !== "conversation" || r.id !== current.id || r.host !== current.host || current.link !== cur())) {
     // where the reader was, if he had scrolled up: opening it again within a few minutes goes back there (nav.js)
     nav.remember(readKey(current), nav.placeIn(current.thread.closest(".conversation-scroll"), [...current.thread.children]));
@@ -4487,23 +4489,38 @@ function restoreHostKeyboardFocus(event) {
   for (const box of document.querySelectorAll(".list-hosts[data-pointer]")) delete box.dataset.pointer;
 }
 
-function chooseHost(id) {
+function chooseHost(id, swiping = false) {
   const views = listViews();
   if (!views.includes(id) || id === listHost) return false;
   const from = views.indexOf(listHost);
+  const rail = $("list-hosts");
+  const previous = rail?.querySelector(`.host-segment[data-host="${listHost}"]`);
+  if (!swiping) stopListMotion($("conv-list"));
   setListHost(id);
-  renderList(views.indexOf(id) > from ? 1 : -1);
+  renderList(views.indexOf(id) > from ? 1 : -1, swiping);
+  glideSelection(previous, rail?.querySelector(".host-segment:has(input:checked)"));
   return true;
+}
+
+function previewList(step) {
+  const views = listViews();
+  const host = views[views.indexOf(listHost) + step];
+  if (!host) return null;
+  const link = cur();
+  const peer = el("ul", { class: "list list-peer" });
+  if (host === "active") uiPaintList(peer, link, cachedActive(link), undefined, true);
+  else paintList(peer, link, cachedList(link, host), undefined, host);
+  return peer;
 }
 
 // shiftList moves the list one host tab. A swipe to the left asks for the
 // next tab (1), a swipe to the right for the previous (-1). The first and
 // the last tab stay where they are.
-function shiftList(step) {
+function shiftList(step, swiping) {
   if (route().name !== "list") return false;
   const views = listViews();
   const id = views[views.indexOf(listHost) + step];
-  if (!id || !chooseHost(id)) return false;
+  if (!id || !chooseHost(id, swiping)) return false;
   const box = $("list-hosts");
   if (box?.contains(document.activeElement)) {
     markHostPointer(box);
@@ -4527,7 +4544,7 @@ function popLevel() {
 // nothing is asked of the node. renderList does it for the view and then reads the list; nav.js does it for
 // the layer beneath a page that was reached with no list behind it.
 let listRefresh = null; // the refresh of the list that stands: its button's tap, and a pull on the list
-function paintListView(into, slide = 0) {
+function paintListView(into, slide = 0, swiping = false) {
   const link = cur();
   const host = listHost;
   // A list already on this device counts toward the blue number before the
@@ -4568,18 +4585,18 @@ function paintListView(into, slide = 0) {
   else paintList(ul, link, cachedList(link, host), undefined, host);
   const box = head.querySelector("#list-hosts");
   syncHostSelection(box, !!tabs);
-  if (tabs && !motionReduced()) {
+  if (tabs && !swiping && !motionReduced()) {
     ul.dataset.direction = slide > 0 ? "forward" : "back";
     motionOnce(ul, "motion-list-switch");
   }
   return ul;
 }
 
-async function renderList(slide = 0) {
+async function renderList(slide = 0, swiping = false) {
   const link = cur();
   const host = listHost;
   const v = nav.listView() || view();
-  const ul = paintListView(v, slide && v.dataset.page === "list" ? slide : 0);
+  const ul = paintListView(v, slide && v.dataset.page === "list" ? slide : 0, swiping);
   if (ul.querySelector("a.conv")) metrics.mark("shown");
   await loadList(link, host).catch((e) => listFailed(ul, host, e));
 }
@@ -9237,14 +9254,16 @@ function toolsGroup(id, ...sections) {
 function settingsTabs() {
   const bar = el("div", { class: "status-tabs settings-tabs", role: "tablist", "aria-label": "设置" });
   const pick = (id, focus) => {
+    const previous = bar.querySelector('[aria-selected="true"]');
     settingsTab = id;
     if (id === "device") paintPushGaps();
-    for (const tab of bar.children) {
+    for (const tab of bar.querySelectorAll(".status-tab")) {
       const on = tab.dataset.tab === id;
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
       if (on && focus) tab.focus();
     }
+    glideSelection(previous, bar.querySelector('[aria-selected="true"]'));
     for (const [tid] of SETTINGS_TABS) {
       const panel = $("tools-group-" + tid);
       if (!panel) continue;
@@ -10105,6 +10124,7 @@ async function boot() {
     reduced: motionReduced,
     home: viewHome,
     shiftList,
+    previewList,
     popLevel,
   });
   bindDeck();
@@ -10207,9 +10227,11 @@ function statusTabs(link) {
 }
 
 function showStatusHost(link, host) {
+  const previous = document.querySelector('.status-host-tabs [aria-selected="true"]');
   statusHost = host;
   paintExecution(link);
   for (const tab of document.querySelectorAll(".status-host-tabs .status-tab")) tab.setAttribute("aria-selected", String(tab.dataset.host === host));
+  glideSelection(previous, document.querySelector('.status-host-tabs [aria-selected="true"]'));
   const extra = document.querySelector(".cursor-status-extra");
   if (extra) extra.hidden = host !== "cursor";
   const out = document.querySelector(".cursor-summary");
@@ -10702,7 +10724,7 @@ function toggleWorkspace(heading) {
   while (workspaceFolds.size > 200) workspaceFolds.delete(workspaceFolds.values().next().value);
   try { sessionStorage.setItem(workspaceFoldKey, JSON.stringify([...workspaceFolds])); } catch { /* Keep in memory. */ }
   heading.querySelector("button").setAttribute("aria-expanded", String(!collapsed));
-  for (let row = heading.nextElementSibling; row && !row.classList.contains("workspace-group") && !row.classList.contains("software-group"); row = row.nextElementSibling) row.hidden = collapsed;
+  foldWorkspace(heading, collapsed);
 }
 
 function paintRowActivity(li, host, activity, source) {
@@ -10749,6 +10771,8 @@ function groupSideChats(rows) {
 
 function uiPaintList(ul, link, sections, emptyText, showSoftware) {
   if (!ul) return;
+  if (deferWorkspacePaint(ul, () => uiPaintList(ul, link, sections, emptyText, showSoftware))) return;
+  const preview = ul.classList.contains("list-peer");
   const blocks = [];
   for (const section of sections || []) {
     const rows = section?.list || [];
@@ -10772,7 +10796,7 @@ function uiPaintList(ul, link, sections, emptyText, showSoftware) {
     index += 1;
   };
   const nodeId = link?.node?.id || "";
-  if (nodeId) {
+  if (nodeId && !preview) {
     for (const block of blocks) store.primeOpened(localStorage, nodeId, block.host, block.list);
   }
   const snap = nodeId ? store.openedSnap(localStorage, nodeId) : null;
@@ -10811,7 +10835,7 @@ function uiPaintList(ul, link, sections, emptyText, showSoftware) {
       heading.querySelector("button").setAttribute("aria-expanded", String(!collapsed));
       place(heading);
       for (const c of host === "codex" ? groupSideChats(conversations) : conversations) {
-        if (link && c.id) {
+        if (!preview && link && c.id) {
           const titleKey = convKey(host, c.id);
           const keptTitle = link.titles.get(titleKey);
           if (!(blankTitle(c.title) && keptTitle && !blankTitle(keptTitle))) link.titles.set(titleKey, c.title || "");
@@ -10923,6 +10947,8 @@ function applyMotionPreference() {
     control.setAttribute("aria-checked", String(motionReduced()));
   }
   if (motionReduced()) {
+    stopListMotion($("conv-list"));
+    for (const face of document.querySelectorAll(".selection-glide")) cancelAnims(face);
     document.querySelectorAll(".motion-enter,.motion-item,.motion-reorder-up,.motion-reorder-down,.motion-feedback,.motion-status,.motion-list-switch").forEach(element => {
       element.classList.remove("motion-enter", "motion-item", "motion-reorder-up", "motion-reorder-down", "motion-feedback", "motion-status", "motion-list-switch");
       delete element.dataset.direction;

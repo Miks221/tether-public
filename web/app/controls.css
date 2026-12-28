@@ -31,6 +31,14 @@
     --control-shadow:var(--tone-shadow-xs);
   }
   .bar { column-gap:12px; }
+  .status-tabs { position:relative; }
+  .selection-glide { position:absolute; z-index:0; pointer-events:none; transform-origin:0 0; }
+  :is(.status-tabs,.tabs):has(> .selection-glide) > :is(.status-tab,a) { z-index:1; }
+  :root[data-motion=full] :is(.btn:not(.scan-cancel),.icon-button,.node-switch,.copy-turn,.host-segment > span:not(.host-mark)) {
+    transition:transform var(--motion-glide) var(--spring-snappy),background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),color var(--motion-fast) var(--ease-out);
+  }
+  :root[data-motion=full] .tabs a { transition:transform var(--motion-glide) var(--spring-snappy),color var(--motion-fast) var(--ease-out); }
+  :root[data-motion=full] :is(.btn,.tabs a,.icon-button,.node-switch,.copy-turn):active { transition-duration:65ms; }
   .bar > :is(.node-switch,.ui-switch) {
     position:relative;
     align-self:center;
@@ -116,7 +124,7 @@
     background:#fff;
     box-shadow:0 1px 2px var(--color-shadow);
     transform:translateX(0);
-    transition:transform var(--motion-fast),background var(--motion-fast);
+    transition:transform var(--motion-glide) var(--spring-snappy),background-color var(--motion-fast);
   }
   :is(.motion-toggle[aria-checked=true] .switch-track,.switch-input:checked + .switch-track) { background:var(--color-action); box-shadow:none; }
   :is(.motion-toggle[aria-checked=true] .switch-thumb,.switch-input:checked + .switch-track .switch-thumb) { background:var(--color-action-ink); transform:translateX(calc(var(--switch-width) - var(--switch-height))); }
@@ -196,6 +204,7 @@
     background:var(--segment-active);
     box-shadow:var(--segment-shadow);
   }
+  :is(.status-tab,.host-segment,.tabs a)[data-gliding] { background:transparent; box-shadow:none; transition:none; }
   .status-tabs.settings-tabs { position:relative; width:100%; display:grid; grid-auto-columns:minmax(0,1fr); overflow:visible; background:transparent; }
   .settings-tabs > .status-tab { padding-inline:0; }
   #appearance { position:relative; flex:none; flex-wrap:nowrap; margin:0; background:transparent; }

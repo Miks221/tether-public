@@ -110,7 +110,7 @@ pre,code { font-family:var(--font-mono); white-space:pre-wrap; overflow-wrap:any
 .desktop-home { display:none; }
 main:is(#view,.view):has(.page-empty:not([hidden])) { position:relative; }
 .page-empty:not([hidden]) { position:absolute; left:0; right:0; top:0; bottom:var(--nav-space); z-index:1; display:flex; align-items:center; justify-content:center; margin:0; padding:var(--space-4); text-align:center; pointer-events:none; }
-#conv-list:has(> .page-empty:not([hidden])):not(:has(> :not(.page-empty))) { border:0; background:transparent; box-shadow:none; overflow:visible; }
+:is(#conv-list,.list-peer):has(> .page-empty:not([hidden])):not(:has(> :not(.page-empty))) { border:0; background:transparent; box-shadow:none; overflow:visible; }
 .empty.list-error { padding:var(--space-4); text-align:left; line-height:1.6; }
 .hint { margin:var(--space-2) 0 0; color:var(--color-ink-2); font-size:var(--text-xs); line-height:1.6; }
 #push-gaps { display:flex; flex-direction:column; gap:var(--space-3); margin-top:var(--space-3); }
@@ -215,6 +215,7 @@ main:is(#view,.view):focus { outline:none; }
   background:var(--color-chrome);
 }
 .tabs a {
+  position:relative;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -292,11 +293,11 @@ body:has(> #tabs[hidden]) { --nav-space:var(--safe-bottom); }
    own room for the tab bar (data-bare: a page that goes without it), so the bar showing beneath a moving page
    moves nothing. A page without the bar moves above it; what lies beneath is shifted and dimmed. Only transform
    and opacity move, and nav.js drives them. */
-:root { --nav-slide:350ms; --nav-ease:cubic-bezier(.32,.72,0,1); --spring-nav:cubic-bezier(.32,.72,0,1); --spring-snappy:cubic-bezier(.22,1,.36,1); --nav-shadow:-1px 0 0 var(--color-line),-16px 0 32px -20px var(--color-shadow); }
+:root { --motion-glide:260ms; --nav-slide:340ms; --nav-ease:cubic-bezier(.2,.82,.22,1); --spring-nav:var(--nav-ease); --spring-snappy:cubic-bezier(.22,1.26,.36,1); --nav-shadow:-1px 0 0 var(--color-line),-16px 0 32px -20px var(--color-shadow); }
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
-    --spring-nav:linear(0, 0.006 1.11%, 0.026 2.22%, 0.088 5.56%, 0.181 9.44%, 0.301 14.16%, 0.435 19.44%, 0.571 25.28%, 0.695 31.67%, 0.8 38.89%, 0.885 47.22%, 0.937 55.56%, 0.975 66.67%, 0.994 80.56%, 1);
-    --spring-snappy:linear(0, 0.09 6.67%, 0.29 16.11%, 0.53 27.78%, 0.72 40%, 0.85 52.78%, 0.93 66.11%, 0.975 80%, 1);
+    --spring-nav:linear(0,.054 3%,.145 7%,.291 12%,.463 18%,.614 24%,.737 30%,.836 37%,.913 46%,.958 56%,.983 68%,.996 82%,1);
+    --spring-snappy:linear(0,.056 3%,.18 7%,.356 12%,.553 18%,.718 24%,.842 30%,.939 37%,1.001 45%,1.028 54%,1.03 60%,1.018 71%,1.005 84%,1);
   }
 }
 .stack { position:relative; flex:1 1 0%; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); overflow:clip; }
@@ -482,6 +483,22 @@ a[href], .md-file, .md-image, .md-image-img, .image-view, .image-view > img, but
 /* Conversations: workspace rows and activity on one trailing line. */
 .list { list-style:none; margin:var(--space-3) 0 0; padding:0; }
 main:is(#view,.view):has(> .list-head) { padding-top:var(--space-1); }
+main.view[data-page=list] { position:relative; overflow-x:hidden; }
+.list-track { position:absolute; pointer-events:none; overflow:hidden; contain:strict; }
+.list-track .list-peer { margin:0; }
+.list-track .list-peer:empty::before,#conv-list:empty::before {
+  content:"";
+  display:block;
+  height:128px;
+  margin:12px;
+  background:linear-gradient(var(--color-hover) 0 0) 0 8px / 31% 10px,
+    linear-gradient(var(--color-hover) 0 0) 12px 48px / 64% 12px,
+    linear-gradient(var(--color-hover) 0 0) 12px 92px / 48% 12px;
+  background-repeat:no-repeat;
+}
+.workspace-motion { min-height:0; overflow:hidden; overflow-anchor:none; }
+.workspace-motion > .list { margin:0; display:grid; grid-template-columns:minmax(0,1fr); row-gap:inherit; }
+:is(#conv-list,.list-peer):has(.workspace-motion) { overflow-anchor:none; }
 .list-head { min-height:48px; margin-bottom:var(--space-1); gap:var(--space-2); }
 .list-head .list-hosts-shell { position:relative; flex:0 1 max-content; min-width:0; margin-right:auto; --segment-inset:9.5px; }
 .list-head .list-hosts-shell::before { content:""; position:absolute; inset:calc(var(--segment-inset) - 3px) 0; background:var(--color-hover); border-radius:8px; pointer-events:none; }
@@ -524,7 +541,7 @@ main:is(#view,.view):has(> .list-head) { padding-top:var(--space-1); }
   .list-head .btn.refresh-list { width:32px; min-width:32px; height:32px; min-height:32px; }
 }
 .list-head > .btn { flex:none; background:transparent; border-color:transparent; color:var(--color-ink-2); }
-#conv-list { margin:0; border:1px solid var(--color-line); border-radius:var(--radius-card); background:var(--color-paper-2); overflow:clip; }
+:is(#conv-list,.list-peer) { margin:0; border:1px solid var(--color-line); border-radius:var(--radius-card); background:var(--color-paper-2); overflow:clip; }
 /* 通知: what programs on the computers reported, above the conversations or in its own tab, in the list's own rows.
    An unread one has the unread dot. The computer's tag sits under the title, where the title's text starts. */
 #notices { margin:0 0 var(--space-3); }
@@ -534,10 +551,10 @@ main:is(#view,.view):has(> .list-head) { padding-top:var(--space-1); }
 .notice-row .meta.notice-meta { grid-column:1; display:flex; min-width:0; padding-left:calc(var(--cursor-list-dot-slot) + var(--space-1-5)); }
 .notice-node { display:inline-block; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:top; }
 .notices-more { width:100%; min-height:var(--tap); margin-top:var(--space-1-5); border-color:transparent; background:transparent; color:var(--color-ink-2); }
-#conv-list .software-group { padding:var(--space-3) var(--space-3) 0; background:var(--color-paper); border-top:1px solid var(--color-line); }
-#conv-list > .software-group:first-child { border-top:0; }
+:is(#conv-list,.list-peer) .software-group { padding:var(--space-3) var(--space-3) 0; background:var(--color-paper); border-top:1px solid var(--color-line); }
+:is(#conv-list,.list-peer) > .software-group:first-child { border-top:0; }
 .software-name { margin:0; font-size:var(--text-sm); line-height:1.4; font-weight:600; color:var(--color-ink); }
-#conv-list .workspace-group { padding:0 var(--space-3); background:var(--color-paper); }
+:is(#conv-list,.list-peer) .workspace-group { padding:0 var(--space-3); background:var(--color-paper); }
 .workspace-group h2 { margin:0; font-size:var(--text-xs); line-height:1.5; font-weight:500; color:var(--color-ink-2); }
 .workspace-toggle { display:flex; align-items:center; gap:var(--space-1); width:100%; min-width:0; min-height:28px; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .workspace-toggle .ui-icon { width:14px; height:14px; }
@@ -549,7 +566,7 @@ main:is(#view,.view):has(> .list-head) { padding-top:var(--space-1); }
 .workspace-parent { flex:0 1 auto; min-width:0; overflow:hidden; white-space:nowrap; direction:rtl; text-align:left; text-overflow:ellipsis; }
 .workspace-parent-inner { direction:ltr; unicode-bidi:isolate; }
 .workspace-name { flex:none; max-width:42%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; color:var(--color-ink-3); background:none; padding:0; }
-.workspace-toggle .icon-chevron { margin-left:auto; transform:rotate(90deg); }
+.workspace-toggle .icon-chevron { margin-left:auto; transform:rotate(90deg); transition:transform var(--motion-glide) var(--spring-snappy); }
 .workspace-toggle[aria-expanded=false] .icon-chevron { transform:none; }
 .workspace-toggle:focus-visible { outline-offset:0; }
 .conv { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:1px var(--space-3); min-height:var(--tap); padding:var(--space-2) var(--space-3); border-radius:var(--radius-card); color:inherit; text-decoration:none; transition:background-color var(--motion-fast); }
@@ -1434,7 +1451,7 @@ dialog.file-preview[open] { display:flex; flex-direction:column; width:calc(100%
 .brand { font-weight:var(--weight-medium); }
 
 /* Short fades for dialogs and toasts. The computer menu drops from its switch. */
-.local-dialog[open],.toast:not([hidden]) { animation:surface-arrive var(--motion-base) var(--spring-nav); }
+.local-dialog[open],.toast:not([hidden]) { animation:panel-arrive var(--motion-glide) var(--spring-snappy); }
 .local-dialog[data-closing],.toast.is-leaving:not([hidden]) { animation:surface-leave var(--motion-fast) var(--spring-snappy) forwards; }
 .bar > .node-menu:not([hidden]) { transform-origin:top right; animation:menu-drop var(--motion-medium) var(--spring-nav); }
 .bar > .node-menu.is-closing { transform-origin:top right; pointer-events:none; animation:menu-lift var(--motion-fast) var(--spring-snappy) forwards; }
@@ -1456,13 +1473,14 @@ dialog.file-preview[open] { display:flex; flex-direction:column; width:calc(100%
 .menu-select-option .ui-icon { width:14px; height:14px; }
 .share-field .menu-select { flex:1; width:auto; }
 .share-field .menu-select-trigger { min-height:var(--tap); padding:0 var(--space-2); border-color:transparent; background:transparent; justify-content:flex-end; font-size:var(--text-sm); font-weight:var(--weight-medium); }
-@keyframes menu-drop { from { opacity:0; transform:scale(.96); } to { opacity:1; transform:none; } }
+@keyframes menu-drop { from { opacity:0; transform:scale(.94); } to { opacity:1; transform:none; } }
+@keyframes panel-arrive { from { opacity:0; transform:translate3d(0,12px,0) scale(.976); } to { opacity:1; transform:none; } }
 @keyframes menu-lift { to { opacity:0; transform:scale(.96); } }
 :root[data-motion=full] :is(.motion-enter,.motion-feedback,.motion-status,.is-switching) { animation:surface-arrive var(--motion-base) var(--spring-nav); }
 :root[data-motion=full] :is(.motion-item,.motion-reorder-up,.motion-reorder-down,.new-below:not([hidden])) { animation:surface-rise var(--motion-base) var(--spring-snappy); }
-:root[data-motion=full] .motion-list-switch { --list-shift:4px; animation:list-switch-enter var(--motion-base) var(--ease-out); }
-:root[data-motion=full] .motion-list-switch[data-direction=back] { --list-shift:-4px; }
-@keyframes list-switch-enter { from { opacity:.55; transform:translate3d(var(--list-shift),0,0); } to { opacity:1; transform:none; } }
+:root[data-motion=full] .motion-list-switch { --list-shift:20px; animation:list-switch-enter var(--motion-glide) var(--spring-snappy); }
+:root[data-motion=full] .motion-list-switch[data-direction=back] { --list-shift:-20px; }
+@keyframes list-switch-enter { from { opacity:.65; transform:translate3d(var(--list-shift),0,0); } to { opacity:1; transform:none; } }
 @keyframes surface-arrive { from { opacity:0; } to { opacity:1; } }
 @keyframes surface-leave { to { opacity:0; } }
 @keyframes surface-rise { from { opacity:0; transform:translate3d(0,8px,0); } to { opacity:1; transform:none; } }
@@ -1630,8 +1648,8 @@ input[type="checkbox"]:disabled,input[type="radio"]:disabled { opacity:.4; }
     padding-block:var(--space-1);
     background:var(--color-chrome);
   }
-  .stack > .view[data-page=list] #conv-list { border:0; border-radius:0; background:transparent; }
-  .stack > .view[data-page=list] #conv-list :is(.workspace-group,.software-group) { padding-inline:var(--space-1); background:transparent; }
+  .stack > .view[data-page=list] :is(#conv-list,.list-peer) { border:0; border-radius:0; background:transparent; }
+  .stack > .view[data-page=list] :is(#conv-list,.list-peer) :is(.workspace-group,.software-group) { padding-inline:var(--space-1); background:transparent; }
   .stack > .view[data-page=list] .conv { min-height:36px; padding:var(--space-1-5); border-radius:var(--radius-sm); }
   .stack > .view[data-page=list] .conv .title { font-size:var(--text-13); }
   .stack[data-sidebar] > .view[data-pane=main] {

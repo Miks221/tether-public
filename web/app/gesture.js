@@ -31,7 +31,7 @@
 
 import { uiIcon } from "./dom.js";
 import * as nav from "./nav.js";
-import { spring } from "./motion.js";
+import { dragHostList, spring } from "./motion.js";
 
 export const EDGE = 24; // px from the left edge within which a swipe back begins
 export const SLOP = 10; // px a finger travels before its direction is read
@@ -361,8 +361,6 @@ function canScroll(target, dir) {
   return false;
 }
 
-const LIST_SPAN = 96; // a list swipe completes past a third of this, or when flicked
-
 // listSwipe moves the list one host tab. The list follows the finger a short
 // way; letting go past the mark, or with a flick, asks the page to change
 // tab, and the list then comes in from that side. At the first or last tab
@@ -376,26 +374,14 @@ function listSwipe(view, target, dir) {
       const ul = document.getElementById("conv-list");
       if (!ul) return null;
       const step = dir === "left" ? 1 : -1;
-      const toward = dir === "left" ? -1 : 1;
-      const still = hooks.reduced();
-      for (const a of ul.getAnimations ? ul.getAnimations() : []) a.cancel();
-      const pose = (d) => {
-        if (still) return;
-        ul.style.transform = `translate3d(${toward * Math.min(48, Math.max(0, d))}px,0,0)`;
-      };
-      const release = () => {
-        const from = ul.style.transform;
-        ul.style.transform = "";
-        if (still || !from || !ul.animate) return;
-        const a = ul.animate([{ transform: from }, { transform: "none" }], { duration: 180, easing: ease(), fill: "both" });
-        a.finished.then(() => a.cancel(), () => {});
-      };
+      const span = Math.min(270, Math.max(126, ul.offsetWidth * .6));
+      const drag = !hooks.reduced() && ul.animate ? dragHostList(view, ul, hooks.previewList(step), step) : null;
       return {
-        move: pose,
+        move(distance) { drag?.move(distance); },
         end({ at, v, cancelled }) {
-          const done = !cancelled && goes(Math.max(0, at), v, LIST_SPAN);
-          if (!done || !hooks.shiftList(step)) release();
-          else ul.style.transform = "";
+          const done = !cancelled && ul.isConnected && document.getElementById("conv-list") === ul && goes(Math.max(0, at), v, span);
+          const changed = done && hooks.shiftList(step, !!drag);
+          drag?.finish(changed, v);
         },
       };
     },

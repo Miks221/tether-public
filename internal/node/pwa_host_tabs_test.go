@@ -123,8 +123,9 @@ func TestPWAHostListSwitchMotion(tester *testing.T) {
                 const animations=list.getAnimations().filter(animation=>animation.animationName==='list-switch-enter');
                 const animation=animations[0],frames=animation?.effect.getKeyframes();
                 results.push(list.dataset.direction===direction&&animations.length===1&&
-                  animation.effect.getTiming().duration<=160&&Number(frames[0].opacity)>=.5&&
-                  frames[0].transform==='translate3d('+(direction==='forward'?4:-4)+'px, 0px, 0px)'&&
+                  animation.effect.getTiming().duration>=200&&animation.effect.getTiming().duration<=300&&Number(frames[0].opacity)>=.5&&
+                  new DOMMatrix(frames[0].transform).m41*(direction==='forward'?1:-1)>=12&&
+                  rail.querySelectorAll('.selection-glide').length===1&&
                   head===document.querySelector('.list-head')&&head.getAnimations().length===0&&
                   document.querySelectorAll('#conv-list').length===1);
               }
@@ -143,6 +144,63 @@ func TestPWAHostListSwitchMotion(tester *testing.T) {
 	}
 	page.noAction()
 	page.clean("host list switch motion")
+}
+
+func TestPWAHostDragAndFoldMotion(tester *testing.T) {
+	page := navPage(tester)
+	for _, theme := range []string{"classic", "tone"} {
+		page.navigate(page.url + "?ui=" + theme + "#/")
+		page.until("theme connected", `document.getElementById("status").dataset.state==="online" && document.documentElement.dataset.ui===`+jsonString(theme), uiWait)
+		page.eval(toneLayoutReady)
+		if !page.cdpPage.holds(listHostOn("kiro")) {
+			page.pickHost("kiro")
+		}
+		page.until("cache peer", `document.querySelectorAll("#conv-list a.conv").length===2`, uiWait)
+		page.pickHost("codex")
+		page.until("host ready", `document.querySelectorAll("#conv-list a.conv").length===14&&!document.querySelector(".motion-list-switch,.selection-glide")`, uiWait)
+		finger := page.down(295, 232)
+		finger.to(130, 232, 300*time.Millisecond, 10)
+		page.until("adjacent list tracks a held swipe", `(() => {
+			const list=document.querySelector("#conv-list"), peer=document.querySelector(".list-track[inert] .list-peer");
+			if (!peer || peer.querySelectorAll("a.conv").length!==2) return false;
+			const left=list.getBoundingClientRect(), right=peer.getBoundingClientRect();
+			const pill=document.querySelector("#list-hosts .selection-glide");
+			return pill && new DOMMatrix(getComputedStyle(pill).transform).m41>10 &&
+			  left.left < -80 && right.left < innerWidth && Math.abs(right.left-left.right-12)<2 &&
+			  Math.abs(left.top-right.top)<2 && document.querySelectorAll("#conv-list").length===1;
+		})()`, uiWait)
+		if os.Getenv("TETHER_UICHECK_OUT") != "" {
+			page.screenshot(filepath.Join(screenshotDir(tester), "host-drag-"+theme+".png"), 375, 667)
+		}
+		finger.cancel(350 * time.Millisecond)
+		page.until("cancel returns to one list", listHostOn("codex")+` && !document.querySelector(".list-track") && getComputedStyle(document.querySelector("#conv-list")).transform==="none"`, uiWait)
+		page.holds("folder closes and can reverse from the current height", `(() => {
+			const toggle=document.querySelector("#conv-list .workspace-toggle");
+			toggle.click();
+			const box=document.querySelector(".workspace-motion");
+			if (!box?.inert) return false;
+			const animation=box.getAnimations()[0];
+			animation.pause();
+			animation.currentTime=animation.effect.getTiming().duration*.35;
+			const height=box.getBoundingClientRect().height;
+			toggle.click();
+			const next=document.querySelector(".workspace-motion");
+			return height>0 && next && !next.inert && Math.abs(next.getBoundingClientRect().height-height)<2;
+		})()`)
+		page.until("folder cleans up", `!document.querySelector(".workspace-motion") && document.querySelectorAll("#conv-list > li[data-conversation]:not([hidden])").length===14`, uiWait)
+		page.eval(`(document.querySelector("#view").scrollTop=230,true)`)
+		finger = page.down(295, 270)
+		finger.to(120, 270, 250*time.Millisecond, 9)
+		page.until("short peer starts at the top after scrolling", `(() => {
+			const view=document.querySelector("#view"), peer=document.querySelector(".list-track .list-peer");
+			return view.scrollTop>100 && peer && Math.abs(peer.getBoundingClientRect().top-view.getBoundingClientRect().top-document.querySelector("#conv-list").offsetTop)<2;
+		})()`, uiWait)
+		finger.up(270 * time.Millisecond)
+		page.until("release commits only the selected host", listHostOn("kiro")+` && !document.querySelector(".list-track,.selection-glide") && document.querySelectorAll("#conv-list a.conv").length===2`, uiWait)
+		page.holds("new host at top with no stale drag", `document.querySelector("#view").scrollTop===0 && getComputedStyle(document.querySelector("#conv-list")).transform==="none"`)
+	}
+	page.noAction()
+	page.clean("host drag and workspace motion")
 }
 
 func TestPWAHostBadgesOverlay(tester *testing.T) {

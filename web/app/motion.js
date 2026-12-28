@@ -85,6 +85,188 @@ export function canVT() {
   return typeof document.startViewTransition === "function" && !reduced();
 }
 
+const selections = new WeakMap();
+
+function selectionFace(selected) {
+  const rail = selected.parentElement;
+  selections.get(rail)?.clear();
+  const face = document.createElement("i");
+  const style = getComputedStyle(selected);
+  face.className = "selection-glide";
+  face.setAttribute("aria-hidden", "true");
+  face.style.left = selected.offsetLeft + "px";
+  face.style.top = selected.offsetTop + "px";
+  face.style.width = selected.offsetWidth + "px";
+  face.style.height = selected.offsetHeight + "px";
+  face.style.borderRadius = style.borderRadius;
+  face.style.backgroundColor = style.backgroundColor;
+  face.style.boxShadow = style.boxShadow;
+  selected.dataset.gliding = "";
+  rail.append(face);
+  const clear = () => {
+    if (selections.get(rail)?.face !== face) return;
+    selections.delete(rail);
+    cancelAnims(face);
+    face.remove();
+    delete selected.dataset.gliding;
+  };
+  const settle = (transform) => play(face, [{ transform }, { transform: "none" }], {
+    duration: ms("--motion-glide", 260), easing: spring("--spring-snappy"), onfinish: clear,
+  });
+  const selection = { face, clear, settle };
+  selections.set(rail, selection);
+  return selection;
+}
+
+export function glideSelection(previous, next) {
+  if (!previous || !next || previous === next || !canAnimate(next) || !next.offsetWidth || !previous.offsetWidth) return;
+  const from = (selections.get(next.parentElement)?.face || previous).getBoundingClientRect();
+  const to = next.getBoundingClientRect();
+  selectionFace(next).settle(`translate3d(${from.left - to.left}px,${from.top - to.top}px,0) scale(${from.width / to.width},${from.height / to.height})`);
+}
+
+const listMoves = new WeakMap();
+const across = distance => `translate3d(${distance}px,0,0)`;
+
+export function dragHostList(view, list, peer, step) {
+  const start = liveTx(list).x;
+  listMoves.get(view)?.();
+  cancelAnims(list);
+  list.classList.remove("motion-list-switch");
+  delete list.dataset.direction;
+  const span = list.offsetWidth + 12;
+  const origin = -step * start;
+  const outgoingTop = list.offsetTop - view.scrollTop;
+  const selected = view.querySelector("#list-hosts input:checked")?.closest(".host-segment");
+  const next = step > 0 ? selected?.nextElementSibling : selected?.previousElementSibling;
+  const pill = peer && next?.classList.contains("host-segment") ? selectionFace(selected) : null;
+  const travel = pill ? next.offsetLeft - selected.offsetLeft : 0;
+  const stretch = pill ? next.offsetWidth / selected.offsetWidth - 1 : 0;
+  const track = document.createElement("div");
+  track.className = "list-track";
+  track.inert = true;
+  track.setAttribute("aria-hidden", "true");
+  track.style.left = list.offsetLeft + "px";
+  track.style.top = list.offsetTop + view.scrollTop + "px";
+  track.style.width = list.offsetWidth + "px";
+  track.style.height = Math.max(0, view.clientHeight - list.offsetTop) + "px";
+  if (peer) {
+    track.append(peer);
+    view.append(track);
+  }
+  let distance = 0;
+  let animations = [];
+  const clear = () => {
+    if (listMoves.get(view) !== clear) return;
+    listMoves.delete(view);
+    for (const animation of animations) animation.cancel();
+    track.remove();
+    list.style.transform = "";
+    pill?.clear();
+  };
+  listMoves.set(view, clear);
+  return {
+    move(offset) {
+      if (listMoves.get(view) !== clear || reduced()) return;
+      const desired = origin + offset;
+      const edge = Math.min(0, origin);
+      if (!peer) distance = origin + rubber(offset, span * .22);
+      else if (desired < edge) distance = edge + rubber(desired - edge, span * .22);
+      else distance = Math.min(span, desired);
+      list.style.transform = across(-step * distance);
+      if (peer) peer.style.transform = across(step * (span - distance));
+      if (pill) {
+        const progress = Math.max(0, distance / span);
+        pill.face.style.transform = `${across(travel * progress)} scaleX(${1 + stretch * progress})`;
+      }
+    },
+    finish(commit, velocity) {
+      if (listMoves.get(view) !== clear) return;
+      const current = view.querySelector("#conv-list");
+      if (!current || reduced() || (!commit && current !== list)) return clear();
+      const remaining = commit ? span - distance : distance;
+      const duration = Math.max(160, Math.min(340, 170 + Math.abs(remaining) / (2 + Math.abs(velocity))));
+      const timing = { duration, easing: spring(commit ? "--spring-nav" : "--spring-snappy"), fill: "both" };
+      if (commit) {
+        view.scrollTop = 0;
+        list.removeAttribute("id");
+        list.classList.add("list-peer");
+        track.replaceChildren(list);
+        track.style.top = outgoingTop + "px";
+        track.style.height = Math.max(0, view.clientHeight - outgoingTop) + "px";
+        view.append(track);
+        animations.push(current.animate([{ transform: across(step * remaining) }, { transform: "none" }], timing));
+      } else if (peer) {
+        pill?.settle(pill.face.style.transform);
+        animations.push(peer.animate([{ transform: peer.style.transform }, { transform: across(step * span) }], timing));
+      }
+      animations.push(list.animate([{ transform: list.style.transform }, { transform: across(commit ? -step * span : 0) }], timing));
+      Promise.all(animations.map(animation => animation.finished)).then(clear, clear);
+    },
+  };
+}
+
+const workspaceMoves = new WeakMap();
+
+export function deferWorkspacePaint(list, paint) {
+  const active = workspaceMoves.get(list);
+  if (!active) return false;
+  active.paint = paint;
+  return true;
+}
+
+export function foldWorkspace(heading, collapse) {
+  const list = heading.parentElement;
+  const active = workspaceMoves.get(list);
+  const reversing = active?.heading === heading;
+  const currentHeight = reversing ? active.box.getBoundingClientRect().height : null;
+  active?.finish(false);
+  const rows = [];
+  for (let row = heading.nextElementSibling; row && row.hasAttribute("data-conversation"); row = row.nextElementSibling) rows.push(row);
+  if (!rows.length) return;
+  if (!canAnimate(list)) {
+    for (const row of rows) row.hidden = collapse;
+    return;
+  }
+  const box = document.createElement("li");
+  const group = document.createElement("ul");
+  box.className = "workspace-motion";
+  box.inert = collapse;
+  group.className = "list";
+  box.append(group);
+  heading.after(box);
+  for (const row of rows) row.hidden = false;
+  group.append(...rows);
+  const height = group.getBoundingClientRect().height;
+  const from = currentHeight ?? (collapse ? height : 0);
+  const to = collapse ? 0 : height;
+  const progress = Math.min(1, from / Math.max(height, 1));
+  const duration = Math.max(100, ms(collapse ? "--motion-medium" : "--motion-glide", 240) * (collapse ? progress : 1 - progress));
+  const animation = box.animate([{ height: from + "px" }, { height: to + "px" }], { duration, easing: spring(), fill: "both" });
+  const fade = group.animate([
+    { opacity: .25 + .75 * progress, transform: `translateY(${-8 * (1 - progress)}px)` },
+    { opacity: collapse ? .25 : 1, transform: collapse ? "translateY(-8px)" : "none" },
+  ], { duration, easing: spring("--spring-snappy"), fill: "both" });
+  const finish = (repaint = true) => {
+    const move = workspaceMoves.get(list);
+    if (move?.box !== box) return;
+    workspaceMoves.delete(list);
+    animation.cancel();
+    fade.cancel();
+    for (const row of rows) row.hidden = collapse;
+    box.replaceWith(...rows);
+    if (repaint && list.isConnected) move.paint?.();
+  };
+  workspaceMoves.set(list, { heading, box, finish, paint: active?.paint });
+  animation.finished.then(finish, finish);
+}
+
+export function stopListMotion(list) {
+  if (!list) return;
+  workspaceMoves.get(list)?.finish();
+  listMoves.get(list.closest(".view"))?.();
+}
+
 export function riseIn(nodes) {
   if (reduced() || !nodes || !nodes.length) return;
   const ease = spring("--spring-snappy");
@@ -122,7 +304,7 @@ export function leaveOut(el, done) {
 export function popScale(el) {
   if (!canAnimate(el)) return;
   el.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], {
-    duration: ms("--motion-base", 150),
+    duration: ms("--motion-glide", 260),
     easing: spring("--spring-snappy"),
   });
 }
@@ -167,8 +349,8 @@ export function flipList(ul, first, leaving) {
     dropLeaving(leaving);
     return;
   }
-  const ease = spring("--spring-snappy");
-  const dur = ms("--motion-medium", 200);
+  const ease = spring();
+  const dur = ms("--motion-glide", 260);
   const rising = [];
   const moves = [];
   for (let i = 0; i < ul.children.length; i++) {
@@ -217,8 +399,8 @@ export function heightOpen(el, from, to) {
   const prev = el.style.overflow;
   el.style.overflow = "hidden";
   const a = el.animate([{ height: from + "px" }, { height: to + "px" }], {
-    duration: ms("--motion-base", 150),
-    easing: spring("--spring-snappy"),
+    duration: ms(to > from ? "--motion-glide" : "--motion-medium", 220),
+    easing: spring(),
   });
   const clear = () => {
     el.style.overflow = prev;

@@ -534,7 +534,7 @@ func TestPWAActiveListGroupsBySoftware(t *testing.T) {
 	p.click("fold the Cursor workspace", "#conv-list .workspace-toggle", "")
 	p.until("the Cursor row hides and Codex stays", `document.querySelector('#conv-list a[href="#/c/c-alpha"]').closest("li").hidden && !document.querySelector('#conv-list .software-group[data-host="codex"]').hidden && !document.querySelector('#conv-list a[href="#/codex/`+hostCodexA+`"]').closest("li").hidden`, uiWait)
 	p.click("open that workspace again", "#conv-list .workspace-toggle", "")
-	p.until("the Cursor row is back", `!document.querySelector('#conv-list a[href="#/c/c-alpha"]').closest("li").hidden`, uiWait)
+	p.until("the Cursor row is back", `!document.querySelector("#conv-list .workspace-motion") && !document.querySelector('#conv-list a[href="#/c/c-alpha"]').closest("li").hidden`, uiWait)
 	p.click("open the live one", `#conv-list a[href="#/c/c-alpha"]`, "")
 	p.until("the conversation", `location.hash === "#/c/c-alpha"`, uiWait)
 	p.click("back", "#view .head a", "返回")

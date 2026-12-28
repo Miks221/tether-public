@@ -188,13 +188,13 @@
   .list-head .recent-window { flex:none; padding-inline:6px; border-radius:var(--tone-radius-md); color:var(--tone-ink-secondary); font-size:12px; white-space:nowrap; }
   .tabs .tab-icon .badge.count { padding:0 3px; border:0; height:16px; min-height:16px; min-width:16px; font-size:11px; line-height:16px; border-radius:var(--tone-radius-pill); background:var(--tone-danger); color:var(--tone-bg); }
   .usage-heading .tone-btn.usage-refresh { padding-inline:4px; min-height:32px; gap:4px; font-size:12px; color:var(--tone-ink-secondary); white-space:nowrap; }
-  #conv-list { border:0; background:transparent; box-shadow:none; overflow:visible; }
-  #conv-list :is(.workspace-group,.software-group) { padding:12px 8px 6px; background:transparent; color:var(--tone-ink-muted); font-size:12px; }
-  #conv-list .conv { min-height:60px; margin-block:2px; padding:12px; border:1px solid transparent; border-radius:var(--tone-radius-md); }
-  #conv-list .conv:hover { background:var(--tone-bg-hover); }
-  #conv-list .conv[aria-current=page],#conv-list .conv[data-selected] { background:var(--tone-bg-surface); border-color:var(--tone-border); box-shadow:var(--tone-shadow-xs); }
-  #conv-list .title { font-size:14px; font-weight:500; line-height:22px; }
-  #conv-list .meta { font-size:12px; }
+  :is(#conv-list,.list-peer) { border:0; background:transparent; box-shadow:none; overflow:visible; }
+  :is(#conv-list,.list-peer) :is(.workspace-group,.software-group) { padding:12px 8px 6px; background:transparent; color:var(--tone-ink-muted); font-size:12px; }
+  :is(#conv-list,.list-peer) .conv { min-height:60px; margin-block:2px; padding:12px; border:1px solid transparent; border-radius:var(--tone-radius-md); }
+  :is(#conv-list,.list-peer) .conv:hover { background:var(--tone-bg-hover); }
+  :is(#conv-list,.list-peer) .conv[aria-current=page],:is(#conv-list,.list-peer) .conv[data-selected] { background:var(--tone-bg-surface); border-color:var(--tone-border); box-shadow:var(--tone-shadow-xs); }
+  :is(#conv-list,.list-peer) .title { font-size:14px; font-weight:500; line-height:22px; }
+  :is(#conv-list,.list-peer) .meta { font-size:12px; }
   .tone-badge { font-size:12px; line-height:18px; }
   .card,.plugin-card,.device-computer,.device-local { padding:20px; border-radius:var(--tone-radius-lg); background:var(--tone-bg-surface); border:1px solid var(--tone-border); box-shadow:var(--tone-shadow-card); }
   .card-head { flex-direction:row; align-items:center; padding:0; gap:12px; }
@@ -262,7 +262,7 @@
   .form-error { color:var(--tone-danger); background:var(--tone-danger-soft); border-color:var(--color-danger-line); }
   .form-error:empty { display:none; }
   .tone-empty-state { color:var(--tone-ink-muted); font-size:14px; }
-  .local-dialog.tone-dialog-content { inset:0; translate:none; margin:auto; height:fit-content; max-height:calc(100dvh - 48px); animation:none; }
+  .local-dialog.tone-dialog-content { inset:0; translate:none; margin:auto; height:fit-content; max-height:calc(100dvh - 48px); }
   .local-dialog.tone-dialog-content:not([open]) { display:none; }
   .local-dialog h2 { margin-bottom:12px; font-size:20px; }
   .local-dialog .dialog-actions { margin-top:20px; padding:0; }
@@ -308,12 +308,13 @@
     .stack > .view[data-page=list] .list-head { padding-block:8px; min-height:56px; background:var(--tone-bg-sidebar); }
     .stack > .view[data-page=list] .notice-row { padding:10px; min-height:56px; }
     /* Only a real activity line grows a conversation beyond the 28px row. */
-    #conv-list { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; row-gap:2px; }
-    #conv-list .software-group { padding:6px 8px 0; }
-    #conv-list .software-name { font-size:13px; line-height:22px; }
-    #conv-list .workspace-group { padding:0; }
-    #conv-list [data-conversation]:not([hidden]) + .workspace-group { margin-top:6px; }
-    #conv-list .workspace-toggle,#conv-list [data-conversation] .conv {
+    :is(#conv-list,.list-peer) { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; row-gap:2px; }
+    .workspace-motion { row-gap:2px; }
+    :is(#conv-list,.list-peer) .software-group { padding:6px 8px 0; }
+    :is(#conv-list,.list-peer) .software-name { font-size:13px; line-height:22px; }
+    :is(#conv-list,.list-peer) .workspace-group { padding:0; }
+    :is(#conv-list,.list-peer) [data-conversation]:not([hidden]) + .workspace-group { margin-top:6px; }
+    :is(#conv-list,.list-peer) .workspace-toggle,:is(#conv-list,.list-peer) [data-conversation] .conv {
       min-height:28px;
       margin:0;
       padding:4px 8px;
@@ -321,18 +322,18 @@
       border-radius:var(--tone-radius-sm);
       column-gap:6px;
     }
-    #conv-list .workspace-toggle { display:flex; justify-content:flex-start; font-size:13px; line-height:18px; color:var(--tone-ink-secondary); }
-    #conv-list .workspace-toggle::after { content:none; }
-    #conv-list .workspace-toggle:hover { background:var(--tone-bg-hover); }
-    #conv-list .workspace-parent { color:var(--tone-ink-muted); }
-    #conv-list .workspace-name { color:var(--tone-ink); }
-    #conv-list [data-conversation] .conv { row-gap:0; }
-    #conv-list [data-conversation] .title { font-size:13px; line-height:18px; }
-    #conv-list .meta.activity { padding-left:calc(var(--cursor-list-dot-slot) + var(--space-1-5)); font-size:12px; line-height:16px; }
-    #conv-list .conv-trailing { gap:6px; }
-    #conv-list .conv-trailing .when { font-size:12px; line-height:16px; }
-    #conv-list .conv-trailing .share-mark { position:static; flex:none; overflow:hidden; font-size:0; box-shadow:none; }
-    #conv-list .conv-trailing .badge,.node-menu .count { min-height:18px; padding:0 4px; line-height:16px; }
+    :is(#conv-list,.list-peer) .workspace-toggle { display:flex; justify-content:flex-start; font-size:13px; line-height:18px; color:var(--tone-ink-secondary); }
+    :is(#conv-list,.list-peer) .workspace-toggle::after { content:none; }
+    :is(#conv-list,.list-peer) .workspace-toggle:hover { background:var(--tone-bg-hover); }
+    :is(#conv-list,.list-peer) .workspace-parent { color:var(--tone-ink-muted); }
+    :is(#conv-list,.list-peer) .workspace-name { color:var(--tone-ink); }
+    :is(#conv-list,.list-peer) [data-conversation] .conv { row-gap:0; }
+    :is(#conv-list,.list-peer) [data-conversation] .title { font-size:13px; line-height:18px; }
+    :is(#conv-list,.list-peer) .meta.activity { padding-left:calc(var(--cursor-list-dot-slot) + var(--space-1-5)); font-size:12px; line-height:16px; }
+    :is(#conv-list,.list-peer) .conv-trailing { gap:6px; }
+    :is(#conv-list,.list-peer) .conv-trailing .when { font-size:12px; line-height:16px; }
+    :is(#conv-list,.list-peer) .conv-trailing .share-mark { position:static; flex:none; overflow:hidden; font-size:0; box-shadow:none; }
+    :is(#conv-list,.list-peer) .conv-trailing .badge,.node-menu .count { min-height:18px; padding:0 4px; line-height:16px; }
 
     /* Anchor the dropdown to the switch's grid column, not the viewport edge. */
     .bar > .node-menu { grid-column:3 / 4; right:0; width:256px; padding:4px; }
@@ -495,10 +496,10 @@
     .node-menu > .row { padding-block:8px 4px; }
     .node-menu > .row .btn { min-height:36px; }
     :is(.conv-head,.confirm-head) .back .ui-icon { width:18px; height:18px; }
-    #conv-list .conv { padding:10px 16px; }
-    #conv-list .workspace-toggle { padding-inline:8px; justify-content:flex-start; font-size:13px; }
-    #conv-list .title { font-size:15px; line-height:24px; }
-    #conv-list .meta { font-size:13px; }
+    :is(#conv-list,.list-peer) .conv { padding:10px 16px; }
+    :is(#conv-list,.list-peer) .workspace-toggle { padding-inline:8px; justify-content:flex-start; font-size:13px; }
+    :is(#conv-list,.list-peer) .title { font-size:15px; line-height:24px; }
+    :is(#conv-list,.list-peer) .meta { font-size:13px; }
     .conv-head { gap:8px; padding-block:4px; min-height:52px; }
     .conv-head h1 { font-size:15px; line-height:24px; }
     .conv-head .back { min-width:44px; min-height:44px; padding:0; }
